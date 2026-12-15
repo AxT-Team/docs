@@ -1,0 +1,35 @@
+---
+title: 常见问题
+description: 关于 UAPI 官方 SDK、CLI、MCP Server 与 Agent Skills 的常见问题解答。
+keywords: [UAPI FAQ, API Key, 限流, 浏览器 SDK, MCP]
+faq:
+  - q: 哪里可以查看 UAPI 每个具体接口的参数和返回字段？
+    a: 逐个接口的 REST 参考、字段定义和各语言示例代码都在 https://uapis.cn/docs/introduction 中提供，OpenAPI 规范位于 https://uapis.cn/openapi.json。
+  - q: 调用免费接口需要 API Key 吗？
+    a: 多数公开免费接口不需要 API Key；付费接口或访客额度耗尽后需要在 uapis.cn 控制台创建 API Key 并通过 Token 参数或环境变量传入。
+  - q: 可以在前端页面里直接填入付费 API Key 使用 uapi-browser-sdk 吗？
+    a: 不建议。前端代码对访问者完全可见，直接写入付费密钥会导致泄露，应通过自己的服务端代理注入密钥。
+  - q: 遇到 429 限流错误该如何处理？
+    a: 优先读取异常对象或 ResponseMeta 中的 retry_after_seconds 字段，等待对应秒数后再重试，并配合业务侧缓存减少重复请求。
+---
+
+## 哪里可以查看每个接口的具体参数与返回值？
+
+本站重点介绍官方 SDK、CLI、MCP 与 Agent Skills 的接入方法。逐个接口的请求参数、响应示例与各语言「快速启动」代码片段，请直接访问 [uapis.cn 官方文档](https://uapis.cn/docs/introduction)，或拉取实时 OpenAPI 规范 `https://uapis.cn/openapi.json`。
+
+## 免费接口需要 API Key 吗？
+
+不需要。大部分网络、文本、时间、天气等公开接口支持免 Key 调用。如需调用付费接口，或在访客额度用尽后继续使用，请前往 [uapis.cn 控制台](https://uapis.cn/console) 创建 API Key。
+
+## 前端项目使用 `uapi-browser-sdk` 应该注意什么？
+
+`uapi-browser-sdk` 基于浏览器原生 `fetch`，可直接通过 npm 或 CDN 引入。但请勿把付费 API Key 硬编码在公开前端页面中；需要鉴权的请求应由你自己的后端接口代为调用并注入 Token。
+
+## 遇到 `429` 限流错误如何处理？
+
+各语言 SDK 都会把 `429` 映射为具名限流错误（如 `ServiceBusyError`、`RateLimitError`），并在 `ResponseMeta` 中解析 `retry_after_seconds` 与剩余配额。建议按该秒数退避重试，并对低频变更的查询增加缓存。
+
+## MCP 和 Agent Skills 应该怎么选？
+
+- 如果客户端原生支持 MCP，且需要按需探索全部 100+ 接口，推荐接入托管端点 `https://uapis.cn/mcp` 或本地运行 `uapi-mcp --mode dynamic`。
+- 如果只需要把某几个特定接口提供给 Claude Code、Codex、Cursor 等代理，安装对应的单接口 Skill（`npx skills add AxT-Team/uapi-agent-skills --skill <name>`）更轻量。

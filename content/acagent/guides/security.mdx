@@ -1,0 +1,51 @@
+---
+title: 安全模型
+description: ACAgent 的核心安全边界：Agent 默认无远程执行面、固定探测类型、深入监控本地白名单、systemd 沙箱、鉴权与状态页隔离。
+keywords: [ACAgent 安全, 威胁模型, systemd 沙箱, CSRF, 状态页隔离]
+---
+
+ACAgent 的设计底线是：**即使 Server 被完全攻破，攻击者也不应因此获得受监控主机（Agent）的代码执行能力。**
+
+## Agent 的硬性边界
+
+### 默认无执行面
+
+- **没有**远程命令执行、Web 终端、文件读写或远控功能。
+- **没有**面板驱动的远程自升级；更新 Agent 必须由主机管理员在主机侧执行。
+- 协议层（`proto/acagent.proto`）仅定义了 **5 种** Server → Agent 下行消息：`Ping`/`Pong`、`TaskSync`、`ConfigUpdate`、`PluginSync`、`Error`，不存在任意指令字段。
+
+### 探测与深入监控约束
+
+- **固定探测类型**：Agent 只执行 5 种固定探测（HTTP、TCP、ICMP、DNS、TLS），无脚本引擎、不支持自定义二进制。单任务限流、HTTP 响应体最多读 64 KB、本地 `probes.deny_cidrs` 禁止列表（默认屏蔽 `169.254.0.0/16`）Server 无法覆盖；设为 `probes.enabled: false` 可彻底拒收探测任务。
+- **文件统计（默认关闭）**：仅上报目录文件数、总字节数与最新修改时间，**永不读取文件内容或文件名列表**；目标路径解析符号链接后必须位于本地配置的 `deep.files.allow_paths` 白名单内。
+- **进程监控（默认关闭）**：默认只上报 PID、名称、CPU 与内存；`include_cmdline` 默认关闭，开启后会对常见敏感参数（如 `--password=`、`Authorization:`、`Bearer `、`sk-...`）做尽力脱敏。
+
+### 系统服务权限隔离
+
+随附的 `acagent.service` 通过 systemd 施加最小权限沙箱：
+
+- `DynamicUser=yes`（非 root 临时用户运行）
+- `ProtectSystem=strict` 与 `ProtectHome=yes`（系统只读、隔离家目录）
+- `NoNewPrivileges=yes`、`CapabilityBoundingSet=`（默认不保留 Linux Capabilities）
+- `MemoryDenyWriteExecute=yes`、`MemoryMax=128M`
+
+### 插件安全边界
+
+插件默认关闭（`plugins.enabled: false`）。开启后：
+
+- 面板只能下发插件包，不能强制运行；第三方插件必须由主机管理员在本机按完整 ZIP 的 SHA-256 逐个执行 `acagent plugin trust <sha256>`，更新任意字节即视为新插件。
+- `acagent plugin trust --official` 仅信任带有有效 Ed25519 官方签名的包，私钥仅存在于官方插件仓库 CI 中，Server 本身不持有签名私钥。
+- 信任记录文件 `/etc/acagent/trusted-plugins` 应归 root 所有、Agent 进程不可写。
+
+## 通信、面板与状态页隔离
+
+- **Agent 鉴权**：每个主机拥有独立 `aca_` 前缀高熵 Token，Server 数据库仅存储其 SHA-256 哈希；支持在面板随时重置单个主机 Token 并立即踢出旧连接。
+- **管理面板认证**：密码使用 bcrypt 存储；登录会话采用 `HttpOnly`、`SameSite=Lax` Cookie（HTTPS 下自动带 `Secure`）；登录接口按客户端 IP 限速；写操作校验 `Origin`/`Referer` 防御 CSRF。
+- **API 令牌与只读账户**：支持只读角色与只读 API Key，隐藏通知渠道凭据、监控请求头/请求体与 Push Token。
+- **状态页与插件页面隔离**：
+  - 公开状态页的自定义 CSS 仅过滤危险规则并作用于状态页作用域；自定义域名仅暴露状态页与公开接口，屏蔽管理后台。
+  - 插件页面运行在沙箱 `iframe` 中，无法直接访问面板 Cookie 或调用写接口，只能通过受控的只读 `window.acagent` 通道读取允许范围的监控数据，且不包含任何 `secret` 配置字段。
+
+## 安全漏洞报告
+
+如发现安全漏洞，请通过 GitHub Security Advisory 私下提交，避免在公开 Issue 中披露未修复细节。

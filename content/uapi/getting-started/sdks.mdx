@@ -1,0 +1,239 @@
+---
+title: 多语言 SDK 快速开始
+description: Python、TypeScript、Browser、Go、Rust、Java、C#、PHP、C++ 九种 UAPI 官方 SDK 的安装命令与最小调用示例。
+keywords: [UAPI SDK, Python, TypeScript, Browser, Go, Rust, Java, C#, PHP, C++]
+---
+
+UAPI 官方为 9 种语言与运行环境提供强类型 SDK。所有 SDK 都按业务模块组织（如 `social`、`game`、`image`、`misc`、`network`），方法名与 [uapis.cn](https://uapis.cn/docs/introduction) 的 `operationId` 一一对应，仓库中的 `internal/` 目录同时保留了完整的 OpenAPI 生成结构体供查阅。
+
+<Aside type="tip">
+  每个具体接口的各语言完整调用代码，可以直接在 [uapis.cn 接口文档](https://uapis.cn/docs/introduction) 页面底部的「快速启动」区块复制。
+</Aside>
+
+## 常用服务端与前端 SDK
+
+<Tabs syncKey="uapi-sdk-main">
+  <TabItem label="Python">
+
+要求 Python 3.9+，底层基于 `httpx`。
+
+```sh
+pip install uapi-sdk-python
+```
+
+```python title="main.py"
+from uapi import UapiClient
+
+client = UapiClient("https://uapis.cn", token="YOUR_API_KEY", timeout=15.0)
+result = client.social.get_social_qq_userinfo(qq="10001")
+print(result)
+```
+
+建议使用与运行脚本一致的解释器执行 `python -m pip install uapi-sdk-python`，避免虚拟环境不一致导致 IDE 找不到 `uapi` 模块。
+
+  </TabItem>
+  <TabItem label="TypeScript / Node.js">
+
+要求 Node.js 18+，底层基于 Axios，默认 15 秒超时。
+
+```sh
+npm i uapi-sdk-typescript
+```
+
+```ts title="index.ts"
+import { UapiClient } from 'uapi-sdk-typescript';
+
+const client = new UapiClient('https://uapis.cn', 'YOUR_API_KEY');
+const result = await client.social.getSocialQqUserinfo({ qq: '10001' });
+console.log(result);
+```
+
+支持通过第三个参数传入 `UapiClientOptions`（`timeout`、`disableCache`），文件上传支持传入本地路径字符串、`Blob`、`ArrayBuffer` 或 `ArrayBufferView`。
+
+  </TabItem>
+  <TabItem label="Browser / CDN">
+
+基于浏览器原生 `fetch`，无 Node.js 依赖，支持 npm 安装或通过 CDN 以 ES Module 直接加载。
+
+```sh
+npm i uapi-browser-sdk
+```
+
+```ts title="app.ts"
+import { UapiClient } from 'uapi-browser-sdk';
+
+const client = new UapiClient('https://uapis.cn', 'YOUR_API_KEY');
+const result = await client.social.getSocialQqUserinfo({ qq: '10001' });
+console.log(result);
+```
+
+通过 CDN 直接在 HTML 中使用（生产环境建议固定版本号）：
+
+```html title="index.html"
+<script type="module">
+  import { UapiClient } from 'https://cdn.jsdelivr.net/npm/uapi-browser-sdk@latest/dist/index.js';
+
+  const client = new UapiClient('https://uapis.cn', 'YOUR_API_KEY');
+  const data = await client.social.getSocialQqUserinfo({ qq: '10001' });
+  console.log(data);
+</script>
+```
+
+除 jsDelivr 外，也可使用 UNPKG（`https://unpkg.com/uapi-browser-sdk@latest/dist/index.js?module`）或 esm.run（`https://esm.run/uapi-browser-sdk@latest`）。
+
+<Aside type="caution">
+  在公开网页中直接填写付费 API Key 会暴露给任意访问者。浏览器端调用需鉴权的付费接口时，建议通过你自己的后端代理转发请求并注入密钥。
+</Aside>
+
+  </TabItem>
+  <TabItem label="Go">
+
+要求 Go 1.22+，底层基于 `fasthttp`。
+
+```sh
+go get github.com/AxT-Team/uapi-sdk-go@latest
+```
+
+```go title="main.go"
+package main
+
+import (
+	"fmt"
+	"github.com/AxT-Team/uapi-sdk-go/uapi"
+)
+
+func main() {
+	client := uapi.New("https://uapis.cn", "YOUR_API_KEY")
+	info, err := client.Social().GetSocialQqUserinfo(map[string]any{"qq": "10001"})
+	if err != nil {
+		panic(err)
+	}
+	fmt.Println(info)
+}
+```
+
+如需默认开启缓存穿透，可使用 `uapi.NewWithOptions("https://uapis.cn", "YOUR_API_KEY", &uapi.ClientOptions{DisableCache: true})`。
+
+  </TabItem>
+  <TabItem label="Rust">
+
+要求 Rust 1.75+，异步运行时基于 Tokio 与 `reqwest`（默认启用 `rustls-tls`，可选 `native-tls`）。
+
+```sh
+cargo add uapi-sdk-rust
+```
+
+```rust title="src/main.rs"
+use uapi_sdk_rust::{Client, Result};
+
+#[tokio::main]
+async fn main() -> Result<()> {
+    let client = Client::new("YOUR_API_KEY");
+    let result = client.social().get_social_qq_userinfo("10001").await?;
+    println!("{result:?}");
+    Ok(())
+}
+```
+
+也支持 `Client::from_env()`（自动读取 `UAPI_TOKEN` 与可选的 `UAPI_BASE_URL`）和 `Client::builder()` 注入自定义 `reqwest::Client`。所有 OpenAPI 结构体在 `uapi_sdk_rust::models` 中直接导出，均派生 `Serialize` / `Deserialize`。
+
+  </TabItem>
+</Tabs>
+
+## 更多语言 SDK
+
+<Tabs syncKey="uapi-sdk-more">
+  <TabItem label="Java">
+
+要求 Java 17+，底层基于 OkHttp。目前需从仓库克隆并用 Maven 本地打包：
+
+```sh
+git clone https://github.com/AxT-Team/uapi-sdk-java.git
+cd uapi-sdk-java
+mvn -q package
+```
+
+```java title="Demo.java"
+import uapi.Client;
+import java.util.Map;
+
+public class Demo {
+    public static void main(String[] args) throws Exception {
+        var client = new Client("https://uapis.cn", "YOUR_API_KEY");
+        var info = client.social().getSocialQqUserinfo(Map.of("qq", "10001"));
+        System.out.println(info);
+    }
+}
+```
+
+  </TabItem>
+  <TabItem label="C# / .NET">
+
+要求 .NET 7+，底层基于 `HttpClient`。
+
+```sh
+dotnet add package uapi-sdk-csharp
+```
+
+```csharp title="Program.cs"
+using System;
+using System.Collections.Generic;
+using uapi;
+
+var client = new Client("https://uapis.cn", "YOUR_API_KEY");
+var result = await client.Misc.getMiscHotboardAsync(new Dictionary<string, object?>
+{
+    ["type"] = "weibo",
+});
+Console.WriteLine($"Response: {result}");
+```
+
+  </TabItem>
+  <TabItem label="PHP">
+
+要求 PHP 8.1+，底层基于 Guzzle。
+
+```sh
+composer require AxT-Team/uapi-sdk-php
+```
+
+```php title="index.php"
+<?php
+require 'vendor/autoload.php';
+
+$client = new Uapi\Client('https://uapis.cn', 'YOUR_API_KEY');
+$result = $client->social()->getSocialQqUserinfo(['qq' => '10001']);
+var_dump($result);
+```
+
+  </TabItem>
+  <TabItem label="C++">
+
+要求 C++20，建议以 Git 子模块方式引入：
+
+```sh
+git submodule add https://github.com/AxT-Team/uapi-sdk-cpp deps/uapi-cpp
+```
+
+```cpp title="main.cpp"
+#include <uapi/Client.hpp>
+#include <iostream>
+#include <map>
+
+int main() {
+    uapi::Client client("https://uapis.cn", "YOUR_API_KEY");
+    std::map<std::string, std::string> args;
+    args["qq"] = "10001";
+    auto result = client.social().getSocialQqUserinfo(args);
+    std::cout << result << std::endl;
+    return 0;
+}
+```
+
+  </TabItem>
+</Tabs>
+
+## 下一步
+
+- 阅读 [鉴权、缓存与错误处理](/uapi/getting-started/auth-and-errors/)，掌握 Token 传递、缓存穿透与限流重试。
+- 需要命令行或 AI 代理接入时，查看 [uapi-cli](/uapi/guides/cli/)、[uapi-mcp](/uapi/guides/mcp/) 或 [Agent Skills](/uapi/guides/agent-skills/)。

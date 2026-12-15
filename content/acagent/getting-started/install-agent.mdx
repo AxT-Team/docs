@@ -1,0 +1,98 @@
+---
+title: 安装 Agent
+description: 使用 Linux install.sh、Windows install.ps1 一键脚本或手动方式安装、升级与卸载 acagent。
+keywords: [acagent 安装, install.sh, install.ps1, systemd, Windows 服务]
+---
+
+在管理面板进入 **主机 → 添加主机**，选择操作系统和可选功能开关即可直接生成带 Token 的安装命令。
+
+## 一键安装
+
+<Tabs syncKey="acagent-install-os">
+  <TabItem label="Linux (systemd)">
+
+```sh
+curl -fsSL https://probe.example.com/install.sh | sudo bash -s -- \
+  --endpoint wss://probe.example.com/agent/ws \
+  --token aca_xxxxxxxxxxxxxxxxxxxxxxxx
+```
+
+脚本会从 GitHub Release 下载对应架构的 `acagent-linux-<架构>` 并校验 `.sha256`，将配置写入 `/etc/acagent/config.yaml`，随后安装并启动 `acagent.service`。
+
+### `install.sh` 常用参数
+
+| 参数 | 说明 |
+| --- | --- |
+| `--endpoint <url>` | Agent 连接的 WSS 地址（必填，可重复传入多个备用地址） |
+| `--token <token>` | 面板生成的主机 Token（必填） |
+| `--selection auto\|ordered` | 多入口策略：`auto` 测速择优（默认），`ordered` 按顺序尝试 |
+| `--interval <秒>` | 上报间隔，1～60 秒，默认 5 秒 |
+| `--no-probes` | 禁用面板下发的 Ping / TCP / HTTP 等探测任务 |
+| `--download <url>` | 指定自定义二进制目录地址（适合内网镜像） |
+| `--deep-files /var/log,/var/cache` | 开启文件统计并设置允许统计的目录白名单 |
+| `--deep-processes` | 开启进程监控 |
+| `--deep-cmdline` | 进程监控同时上报命令行（自动尽力脱敏） |
+| `--plugins` | 开启插件功能（每个插件仍需本机信任） |
+| `--trust-official` | 开启插件并执行 `acagent plugin trust -y --official` 信任官方签名插件 |
+| `--docker` | 将 Agent 加入 `docker` 组以访问 `docker.sock`（等效于宿主机 root 权限） |
+| `--uninstall` | 卸载 Agent 服务 |
+
+  </TabItem>
+  <TabItem label="Windows (PowerShell)">
+
+在**以管理员身份运行**的 PowerShell 中执行（支持 Windows 10 / Server 2016 及以上，amd64 / arm64）：
+
+```powershell
+& ([scriptblock]::Create((irm https://probe.example.com/install.ps1))) `
+  -Endpoint 'wss://probe.example.com/agent/ws' `
+  -Token 'aca_xxxxxxxxxxxxxxxxxxxxxxxx'
+```
+
+脚本会下载 `acagent-windows-<架构>.exe` 并校验 SHA-256，安装到 `C:\Program Files\ACAgent`，写入配置到 `C:\ProgramData\acagent\config.yaml`（仅 Administrators 与 SYSTEM 可访问，日志位于 `acagent.log`），注册 `acagent` 系统服务并加入系统 `PATH`。
+
+### `install.ps1` 常用参数
+
+| 参数 | 说明 |
+| --- | --- |
+| `-Endpoint <url>` | 连接地址（必填；多个地址用逗号分隔） |
+| `-Token <token>` | 主机 Token（必填） |
+| `-Selection auto\|ordered` | 多入口策略：`auto`（默认）或 `ordered` |
+| `-Interval <秒>` | 上报间隔，1～60 秒，默认 5 秒 |
+| `-NoProbes` | 拒绝面板下发的探测任务 |
+| `-Download <url>` | 自定义二进制下载目录 |
+| `-DeepFiles 'C:\logs,D:\data'` | 开启文件统计并指定目录白名单 |
+| `-DeepProcesses` | 开启进程监控 |
+| `-DeepCmdline` | 上报命令行（自动脱敏） |
+| `-Plugins` | 开启插件功能 |
+| `-TrustOfficial` | 开启插件并信任 AxT-Team 官方签名插件 |
+| `-Uninstall` | 卸载 Agent 服务 |
+
+  </TabItem>
+</Tabs>
+
+## 手动安装与其他系统
+
+从 [GitHub Releases](https://github.com/AxT-Team/ACAgent/releases) 下载对应压缩包并解压：
+
+```sh
+tar xzf acagent_*_linux_amd64.tar.gz && cd acagent_*_linux_amd64
+sudo install -m 0755 acagent /usr/local/bin/acagent
+sudo install -d /etc/acagent
+sudo cp config.example.yaml /etc/acagent/config.yaml   # 填入 endpoints 和 token
+sudo cp acagent.service /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now acagent
+```
+
+macOS 与 FreeBSD 暂不提供一键脚本，解压后直接执行：
+
+```sh
+acagent -config /path/to/config.yaml
+```
+
+并通过系统自带服务管理器（`launchd` / `rc.d`）配置开机自启。
+
+## 升级与卸载
+
+- **升级**：面板**不支持**远程自动升级 Agent（安全模型约束）。直接在受控主机重新执行一键安装命令即可完成升级；未传入对应参数时，原有配置中的 `report:`、`probes:`、`deep:`、`plugins:`、`collect:`、`buffer:` 及 Linux `docker` 组设置都会自动保留。
+- **卸载**：Linux 执行一键脚本追加 `--uninstall`，Windows 追加 `-Uninstall`。

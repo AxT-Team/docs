@@ -1,0 +1,140 @@
+---
+title: uapi-cli 命令行工具
+description: 使用 Go 原生编译的 uapi-cli 在终端与 AI Agent 工作流中发现、查看规范并调用 uapis.cn 的全部接口。
+keywords: [uapi-cli, CLI, 命令行, LLM, OCR, 缓存穿透]
+---
+
+[`uapi-cli`](https://github.com/AxT-Team/uapi-cli) 是面向开发者与 AI Agent 的 UAPI 官方命令行客户端。底层由 Go 原生编译并内置完整的 OpenAPI 索引，通过 npm 按平台分发，具备冷启动快、非 TTY 自动输出紧凑 JSON、参数自动路由与原生多模态文件收发等特性。
+
+## 安装
+
+<Tabs syncKey="uapi-cli-install">
+  <TabItem label="全局安装（推荐）">
+
+```sh
+npm i -g uapi-cli
+```
+
+需要 Node.js 环境，安装时会自动下载对应平台的 Go 原生二进制。
+
+  </TabItem>
+  <TabItem label="免安装单次执行">
+
+```sh
+npx uapi-cli discover ocr
+```
+
+  </TabItem>
+  <TabItem label="Python 包装层">
+
+在 Python AI 框架中可直接通过仓库提供的包装脚本调用：
+
+```sh
+python uapi_sdk_cli.py llm discover ocr
+python uapi_llm_cli.py discover ocr
+```
+
+  </TabItem>
+</Tabs>
+
+## 核心元命令
+
+`uapi-cli` 提供 4 个元命令，覆盖从探索接口到执行请求的完整闭环：
+
+```sh
+# 1. 按关键词搜索接口
+uapi discover bilibili
+
+# 2. 列出全部 API 标签类目
+uapi tags
+
+# 3. 查看指定接口的参数结构与说明
+uapi schema post-image-ocr
+
+# 4. 执行接口调用
+uapi call get-network-myip
+```
+
+## 常用调用方式
+
+### 参数智能路由（`--set`）
+
+使用 `--set` 传参时，CLI 会根据内置 OpenAPI 规范自动把参数路由到 Query 或 Body，无需手动区分参数位置：
+
+```sh
+uapi call get-social-bilibili-userinfo --set uid=1945126
+```
+
+需要绕过服务端缓存时追加 `--disable-cache`（自动附加 `_t` 时间戳）：
+
+```sh
+uapi call get-social-bilibili-userinfo --set uid=1945126 --disable-cache
+```
+
+### 文件上传与多模态请求
+
+以 OCR 图像识别为例，支持网络图片 URL 与本地文件流上传（`--file`）：
+
+```sh
+# 识别网络图片
+uapi call post-image-ocr \
+  --body url=https://uapis.cn/ocr-samples/bilingual-poetry-sample.png \
+  --body need_location=false
+
+# 上传本地图片文件
+uapi call post-image-ocr \
+  --file file=./demo.png \
+  --body image_name=demo.png \
+  --body need_location=false
+```
+
+### 二进制下载与 JSON 文件输入
+
+```sh
+# 返回 JSON 结构化数据
+uapi call get-image-bing-daily --query format=json --query resolution=1080
+
+# 下载二进制图片到本地
+uapi call get-image-bing-daily --query resolution=1080 --out ./bing.jpg
+
+# 从 JSON 文件传入复杂嵌套参数
+uapi call post-image-ocr --json-file request.json
+```
+
+### 请求预检（`--dry-run`）
+
+校验参数结构并打印标准化请求，但不发起真实网络调用：
+
+```sh
+uapi call post-image-ocr --body need_location=false --dry-run
+```
+
+## 输出格式（`--format`）
+
+| 格式 | 默认场景 | 说明 |
+| --- | --- | --- |
+| `llm` | 非 TTY（管道 / Agent）默认 | 剔除冗余字段的紧凑 JSON（含 `ok`、`operation`、`response.data`），节省 Token |
+| `pretty` | TTY 终端默认 | 带颜色高亮与缩进，便于人工阅读 |
+| `json` | 手动指定 | 完整调试级 JSON 输出 |
+| `raw` | 手动指定 | 仅输出原始 HTTP 响应体；下载二进制文件时输出保存路径 |
+
+## 环境变量
+
+| 变量 | 说明 |
+| --- | --- |
+| `UAPI_TOKEN` | UAPI 平台认证 Token |
+| `UAPI_BASE_URL` | 覆写网关地址（默认使用官方网关） |
+| `UAPI_TIMEOUT` | 全局网络请求超时时间 |
+| `UAPI_CLI_BINARY` | 指定自定义底层 Go 二进制路径 |
+
+## 从源码构建
+
+如需参与开发或自行编译二进制：
+
+```sh
+cd uapi-cli-npm
+npm run build:local
+node ./bin/uapi.js discover ocr
+```
+
+交叉编译全平台发布包可执行 `npm run build:release`。

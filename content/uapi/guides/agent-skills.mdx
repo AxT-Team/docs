@@ -1,0 +1,71 @@
+---
+title: Agent Skills（uapi-agent-skills）
+description: 使用 npx skills 按需安装 uapi-agent-skills 中的 86 个单接口 Agent Skill，让 AI 编程助手精准调用 UAPI。
+keywords: [uapi-agent-skills, Agent Skills, skills.sh, Claude Code, Codex, Cursor]
+---
+
+[`uapi-agent-skills`](https://github.com/AxT-Team/uapi-agent-skills) 收录了 **86 个遵循 [Agent Skills 规范](https://agentskills.io) 的单接口 Skill**。每个 Skill 仅封装一个 UAPI HTTP 接口的触发词、参数说明、响应结构与错误处理约定，适合希望精确控制上下文体量、不运行常驻 MCP 进程的 AI 代理工作流。
+
+## 安装方式
+
+使用 `skills` CLI（`npx skills`）即可浏览并安装，CLI 会自动将 Skill 写入对应代理的目录（如 `.claude/skills/`、`.codex/skills/`）：
+
+```sh
+# 仅浏览全部 86 个可用 Skill（不安装）
+npx skills add AxT-Team/uapi-agent-skills --list
+
+# 安装单个接口的 Skill（示例：天气查询）
+npx skills add AxT-Team/uapi-agent-skills --skill uapi-get-misc-weather
+
+# 将全部 Skill 安装到当前项目
+npx skills add AxT-Team/uapi-agent-skills
+
+# 全局安装全部 Skill（跨项目可用）
+npx skills add AxT-Team/uapi-agent-skills --all -g
+
+# 仅为指定代理安装（如 Claude Code 与 Cursor）
+npx skills add AxT-Team/uapi-agent-skills -a claude-code -a cursor
+
+# 非交互式安装（适合 CI）
+npx skills add AxT-Team/uapi-agent-skills --all -y
+```
+
+## 仓库目录结构
+
+<FileTree>
+
+- skills/
+  - _manifest.json 全部 Skill 清单索引
+  - uapi-get-misc-weather/
+    - **SKILL.md** 接口定义、触发词与调用约定
+    - agents/ 代理适配说明
+    - references/ 完整参数与响应结构参考
+  - uapi-post-image-compress/
+    - **SKILL.md**
+
+</FileTree>
+
+## 覆盖分类概览
+
+86 个 Skill 覆盖了 UAPI 的主要业务分类，名称统一采用 `uapi-<http方法>-<路径>` 的命名规则：
+
+| 分类 | 代表 Skill | 对应接口 |
+| --- | --- | --- |
+| 常用工具 | `uapi-get-misc-weather`、`uapi-get-misc-hotboard`、`uapi-get-misc-district` | `GET /misc/weather` 等 |
+| 图片处理 | `uapi-post-image-compress`、`uapi-get-image-qrcode`、`uapi-post-image-nsfw` | `POST /image/compress` 等 |
+| 文本处理 | `uapi-post-text-aes-encrypt`、`uapi-post-text-base64-encode`、`uapi-post-text-analyze` | `POST /text/aes/encrypt` 等 |
+| 网络工具 | `uapi-get-network-ipinfo`、`uapi-get-network-whois`、`uapi-get-network-dns` | `GET /network/ipinfo` 等 |
+| 社交平台 | `uapi-get-social-bilibili-videoinfo`、`uapi-get-social-qq-userinfo`、`uapi-get-github-repo` | `GET /social/bilibili/videoinfo` 等 |
+| 游戏相关 | `uapi-get-game-minecraft-serverstatus`、`uapi-get-game-steam-summary`、`uapi-get-game-epic-free` | `GET /game/minecraft/serverstatus` 等 |
+| 翻译能力 | `uapi-post-ai-translate`、`uapi-post-translate-text`、`uapi-post-translate-stream` | `POST /ai/translate` 等 |
+| 网页解析 | `uapi-get-webparse-metadata`、`uapi-post-web-tomarkdown-async` | `GET /webparse/metadata` 等 |
+| 智能搜索 | `uapi-post-search-aggregate`、`uapi-get-search-engines` | `POST /search/aggregate` 等 |
+| 敏感词与转换 | `uapi-post-sensitive-word-analyze`、`uapi-post-convert-json`、`uapi-get-convert-unixtime` | `POST /sensitive-word/analyze` 等 |
+| 在线剪贴板与状态 | `uapi-post-clipzy-store`、`uapi-get-status-usage`、`uapi-get-status-ratelimit` | `POST /api/store` 等 |
+
+完整 86 个 Skill 的逐项安装命令可在 [uapi-agent-skills 仓库 README](https://github.com/AxT-Team/uapi-agent-skills#中文说明) 中按分类展开复制，各接口详细参数请查阅 [uapis.cn 接口文档](https://uapis.cn/docs/api-reference/introduction)。
+
+## 与 MCP / CLI 如何选择
+
+- **只需要少数几个固定接口**：优先安装对应的单接口 Skill，占用上下文最小且无需启动额外服务。
+- **希望 AI 自由探索全部 100+ 接口**：使用 [uapi-mcp](/uapi/guides/mcp/) 的 `dynamic` 模式，或在具备终端能力的代理中使用 [uapi-cli](/uapi/guides/cli/)。

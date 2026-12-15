@@ -1,0 +1,91 @@
+---
+title: 鉴权、缓存与错误处理
+description: 了解 UAPI 官方 SDK 的 Token 鉴权方式、Base URL 规范化、缓存穿透参数、ResponseMeta 配额与限流元数据以及各语言错误模型。
+keywords: [UAPI 鉴权, Bearer Token, ResponseMeta, 错误处理, 429 限流, 缓存穿透]
+---
+
+UAPI 官方 SDK 在不同语言间保持一致的鉴权、缓存控制与错误映射约定。理解这些通用机制后，可以在任意语言的项目中稳定调用接口并处理限流与异常。
+
+## 鉴权与基础地址
+
+- **免费与访客接口**：多数公开接口无需 Token 即可调用（留空或不传 `token`）。
+- **付费与配额接口**：前往 [uapis.cn 控制台](https://uapis.cn/console) 创建 API Key，并在初始化客户端时传入 `token`。SDK 会自动将其写入 HTTP 请求头：
+
+```text
+Authorization: Bearer YOUR_API_KEY
+```
+
+- **Base URL 规范化**：传入 `https://uapis.cn`、`https://uapis.cn/` 或 `https://uapis.cn/api/v1` 均可，SDK 内部会自动去除末尾多余斜杠与重复的 `/api/v1` 前缀。
+
+## 缓存穿透与客户端缓存
+
+UAPI 服务端对部分 `GET` 接口启用了响应缓存。需要绕过服务端缓存获取实时数据时，可以在客户端初始化或单次请求中开启缓存穿透（`disable_cache` / `disableCache`），SDK 会自动为 `GET` 请求附加 `_t` 时间戳查询参数：
+
+```python title="Python 示例"
+from uapi import UapiClient
+
+# 方式一：客户端级别默认关闭缓存
+client = UapiClient("https://uapis.cn", token="YOUR_API_KEY", disable_cache=True)
+
+# 方式二：调整请求超时
+fast_client = UapiClient("https://uapis.cn", token="YOUR_API_KEY", timeout=5.0)
+```
+
+对于结果变化不频繁的查询，建议在业务侧自行增加本地缓存或 Redis 缓存（例如 Python 的 `functools.lru_cache`），减少重复请求并节省配额。
+
+## 响应元数据（ResponseMeta）
+
+Python、TypeScript、Browser、Go、Rust 等 SDK 均会在每次请求后解析响应头并保存 `ResponseMeta`（例如 Go 的 `client.LastResponseMeta()`、异常对象上的 `meta` 属性），包含以下关键字段：
+
+| 字段类别 | 代表字段 | 说明 |
+| --- | --- | --- |
+| 请求追踪 | `request_id` / `requestId` | 服务端请求 ID，用于日志关联与问题排查 |
+| 限流重试 | `retry_after_seconds`、`rate_limit_policies`、`rate_limits` | 触发限流后的建议等待秒数、限流策略与当前剩余额度 |
+| 积分与余额 | `debit_status`、`credits_requested`、`credits_charged`、`credits_pricing` | 计费状态与本次扣减积分 |
+| 配额余量 | `balance_remaining_cents`、`quota_remaining_credits`、`visitor_quota_remaining_credits` | 账户余额、API 配额与访客配额剩余量 |
+
+## 错误模型
+
+所有官方 SDK 都会把非 2xx HTTP 响应映射为具名错误类型，并保留 `code`、`status`、`details`、`meta` 等上下文信息。
+
+### Python / TypeScript / PHP / C# / C++
+
+| HTTP 状态码 | SDK 错误类型 | 附加信息 |
+| --- | --- | --- |
+| `401` / `403` | `UnauthorizedError` | `code`、`status` |
+| `404` | `NotFoundError` / `NoMatchError` | `code`、`status` |
+| `400` | `InvalidParameterError` / `InvalidParamsError` | `code`、`status`、`details` |
+| `429` | `ServiceBusyError` | `code`、`status`、`retry_after_seconds` |
+| `5xx` | `InternalServerErrorError` / `ApiErrorError` | `code`、`status`、`details` |
+| 其他 `4xx` | `UapiError` | `code`、`status`、`details` |
+
+### Go / Rust / Java / Browser
+
+| 语言 | 401/403 | 404 | 400 | 429 | 5xx |
+| --- | --- | --- | --- | --- | --- |
+| Go | `AuthenticationError` | `NotFound` | `ValidationError` | `RateLimitError` | `ServerError` |
+| Rust | `Error::AuthenticationError` | `Error::NotFound` | `Error::ValidationError` | `Error::RateLimitError` | `Error::ServerError` |
+| Java | `UapiException.Unauthorized` | `UapiException.NotFound` / `NoMatch` | `UapiException.InvalidParameter` / `InvalidParams` | `UapiException.ServiceBusy` | `UapiException.InternalServerError` / `ApiError` |
+| Browser | `UapiError` | `UapiError` | `UapiError` | `UapiError` | `UapiError` |
+
+### 异常处理与重试建议
+
+```python title="Python 异常处理示例"
+import time
+from uapi import UapiClient
+from uapi.errors import ServiceBusyError, UapiError
+
+client = UapiClient("https://uapis.cn", token="YOUR_API_KEY")
+
+try:
+    data = client.social.get_social_qq_userinfo(qq="10001")
+except ServiceBusyError as err:
+    wait = err.meta.retry_after_seconds if err.meta and err.meta.retry_after_seconds else 2
+    time.sleep(wait)
+except UapiError as err:
+    print(f"调用失败 [{err.status}] {err.code}: {err.message}")
+```
+
+- 遇到 `400`、`401`、`403`、`404` 时不要盲目重试，应先检查请求参数或 Token 权限。
+- 遇到 `429` 时优先读取 `retry_after_seconds` 进行退避等待后再重试。
+- 遇到 `5xx` 或网络超时时可配合指数退避重试，并记录 `request_id` 便于定位问题。

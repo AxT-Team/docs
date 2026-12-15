@@ -1,0 +1,80 @@
+---
+title: 插件模板与插件商店
+description: 基于 axtbot-plugin-example 模板开发可安装的 PyPI 插件，并将插件索引提交至 AxTBot-PluginStore 商店收录。
+keywords: [axtbot-plugin-example, AxTBot-PluginStore, PyPI 插件, entry-points, PDM]
+---
+
+AxTBot 支持将插件打包发布到 PyPI，并通过 [AxTBot-PluginStore](https://github.com/AxT-Team/AxTBot-PluginStore) 统一索引展示。
+
+## 使用官方插件模板
+
+官方提供基于 PDM 的模板仓库 [AxT-Team/axtbot-plugin-example](https://github.com/AxT-Team/axtbot-plugin-example)：
+
+<Steps>
+
+1. **克隆模板并修改包名**
+
+   ```sh
+   git clone https://github.com/AxT-Team/axtbot-plugin-example.git my-axtbot-plugin
+   cd my-axtbot-plugin
+   ```
+
+   将 `pyproject.toml` 中的包名、`[project.entry-points."axtbot.plugins"]` 入口点，以及 `src/` 下的包目录名替换为你自己的插件名称（建议使用 `axtbot-plugin-<name>`）。
+
+   ```toml title="pyproject.toml"
+   [project.entry-points."axtbot.plugins"]
+   my_plugin = "axtbot_plugin_my_plugin"
+   ```
+
+2. **同步开发依赖并编写插件**
+
+   ```sh
+   pdm sync
+   ```
+
+   在包入口 `__init__.py` 中定义 `__meta__`（`PluginMetadata`）与装饰器处理函数。
+
+3. **构建并发布到 PyPI**
+
+   ```sh
+   pdm build
+   pdm publish
+   ```
+
+4. **在其他 AxTBot 实例中安装**
+
+   发布后，用户只需在 AxTBot 的虚拟环境中安装该包，重启 `axtbot run` 即可自动通过 `axtbot.plugins` 入口点发现并加载：
+
+   ```sh
+   uv pip install axtbot-plugin-my-plugin
+   ```
+
+</Steps>
+
+## 提交到 AxTBot 插件商店
+
+[AxTBot-PluginStore](https://github.com/AxT-Team/AxTBot-PluginStore) 的 `index.json` 维护了官方与社区插件的元数据索引。第三方插件作者不需要将源码合入商店仓库，只需完成 PyPI 发布后提交索引 PR：
+
+1. Fork `AxT-Team/AxTBot-PluginStore` 并创建分支。
+2. 在 `index.json` 中追加插件条目：
+
+```json title="index.json 条目示例"
+{
+  "name": "axtbot-plugin-example",
+  "version": "1.0.0",
+  "author": "YourName",
+  "description": "一句话说明插件用途",
+  "pypi": "axtbot-plugin-example",
+  "official": false,
+  "category": "tools",
+  "tags": ["utility", "qq"],
+  "homepage": "https://github.com/yourname/axtbot-plugin-example",
+  "repo": "https://github.com/yourname/axtbot-plugin-example",
+  "updated_at": "2026-01-01"
+}
+```
+
+3. 确认以下校验要求后提交 Pull Request：
+   - `name` 在 `index.json` 中全局唯一，且与 `pypi` 包名对应。
+   - 第三方插件的 `official` 必须为 `false`。
+   - `homepage` 与 `repo` 必须为可访问的 HTTPS 地址，PyPI 包需已真实发布。

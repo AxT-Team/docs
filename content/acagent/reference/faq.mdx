@@ -1,0 +1,44 @@
+---
+title: 常见问题
+description: ACAgent 部署、Agent 离线排查、反向代理真实 IP、GeoIP 地区识别与密码重置常见问题。
+keywords: [ACAgent FAQ, Agent 离线, trusted_proxies, GeoIP, 重置密码]
+faq:
+  - q: Docker 首次启动后忘记管理员密码怎么办？
+    a: 执行 docker exec acserver acserver passwd admin 即可生成新的随机密码并使旧会话失效；如需指定密码可追加至少 8 字符的新密码参数。
+  - q: Agent 显示离线怎么排查？
+    a: 先检查 journalctl -u acagent 日志，确认 endpoints 路径为 /agent/ws、反向代理或 CDN 已开启 WebSocket 转发，且主机 Token 未被重置。
+  - q: 面板里显示的主机 IP 或访客 IP 全是 127.0.0.1 或代理地址？
+    a: 将反向代理或 CDN 的回源 IP 段写入 Server 配置文件的 trusted_proxies，面板才会采用 X-Forwarded-For / CF-Connecting-IP 中的真实地址。
+  - q: 可以通过管理面板一键远程升级所有 Agent 吗？
+    a: 不支持。出于默认安全模型设计，Agent 不包含远程更新或远程执行通道，升级需在目标主机重新执行一键安装命令。
+---
+
+## 忘记管理员密码怎么办？
+
+- **Docker 部署**：执行 `docker exec acserver acserver passwd admin` 生成新的随机密码。
+- **二进制部署**：执行 `sudo acserver passwd admin`（或在末尾追加至少 8 个字符的自定义密码）。
+
+删除并重建 Docker 容器不会重置已存在的 `acserver-data` 数据卷，因此不会重新打印初始密码。
+
+## Agent 显示离线如何排查？
+
+1. 在受控主机查看服务日志：`journalctl -u acagent -n 50`（Windows 查看 `C:\ProgramData\acagent\acagent.log`）。
+2. 确认 `/etc/acagent/config.yaml` 中的 `endpoints` 包含 `/agent/ws` 路径且协议为 `wss://`（或内网 `ws://`）。
+3. 确认 Nginx / Caddy / CDN 已正确转发 WebSocket 升级头（`Upgrade`、`Connection`）。
+4. 确认面板中没有对该主机重新生成 Token。
+
+## 面板看到的 IP 全是代理地址怎么办？
+
+在 `/etc/acserver/config.yaml` 的 `trusted_proxies` 中填写反向代理或 CDN 的回源地址段（例如 `127.0.0.1/32`），保存并重启 `acserver`。
+
+## 主机的地区没有显示或显示不正确？
+
+Server 会用 Agent 连接时的 IP 在内置的离线 GeoIP 库（DB-IP IP to Country Lite）中查询国家/地区，不会把 IP 发送给外部接口：
+
+- 内网 IP 无法匹配地区；经由反向代理或 CDN 连接时，请先正确配置 `trusted_proxies`。
+- 仍不准确时，可在面板对应主机的「编辑」页面手动指定地区。
+- 未能自动识别时，会尝试根据分组名或主机名中的常见地名（如「香港」「tokyo」）显示。
+
+## 为什么不支持在面板里远程升级 Agent 或打开 Web 终端？
+
+这是 ACAgent 的核心安全边界：即使 Server 暴露在公网并遭遇入侵，攻击者也无法向受监控主机下发任意命令或替换二进制。所有 Agent 升级与插件信任操作都必须由主机管理员在本机完成。

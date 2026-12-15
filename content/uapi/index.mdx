@@ -1,0 +1,55 @@
+---
+title: UAPI
+description: UAPI（uapis.cn）官方开发工具生态：覆盖 9 种语言 SDK、命令行工具 uapi-cli、MCP Server 与 Agent Skills 的安装与使用指南。
+keywords: [UAPI, uapis.cn, SDK, CLI, MCP, Agent Skills]
+---
+
+[UAPI（uapis.cn）](https://uapis.cn) 提供 100+ 覆盖网络查询、文本处理、图像处理、社交平台、翻译与智能搜索等场景的公共 API。本站文档聚焦于**官方多语言 SDK、命令行工具、MCP Server 与 Agent Skills 的安装与接入方式**；各个接口的请求参数、返回字段与在线示例请直接查阅 [uapis.cn 官方接口文档](https://uapis.cn/docs/introduction)。
+
+<LinkButton href="/uapi/getting-started/sdks/">多语言 SDK 快速开始</LinkButton>
+<LinkButton href="https://uapis.cn/docs/introduction" variant="secondary">浏览 uapis.cn 接口参考</LinkButton>
+
+## 接入方式选型
+
+<CardGrid>
+  <Card title="多语言 SDK" icon="puzzle">
+    覆盖 Python、TypeScript、Browser、Go、Rust、Java、C#、PHP、C++，按模块分组并提供具名错误模型与响应元数据。
+  </Card>
+  <Card title="命令行工具（uapi-cli）" icon="laptop">
+    Go 原生编译的 LLM 优先 CLI，支持关键词发现接口、参数自动路由、本地文件上传与二进制下载。
+  </Card>
+  <Card title="MCP Server（uapi-mcp）" icon="server">
+    标准 Model Context Protocol 服务，提供官方托管端点与本地 stdio / HTTP / SSE 模式，开箱接入 AI 客户端。
+  </Card>
+  <Card title="Agent Skills" icon="star">
+    86 个按单接口拆分的纯 Markdown Skill，通过 `npx skills` 按需安装到 Claude Code、Codex、Cursor 等代理中。
+  </Card>
+</CardGrid>
+
+## 官方仓库一览
+
+| 类别 | 项目 | 仓库 | 适用场景 |
+| --- | --- | --- | --- |
+| SDK | `uapi-sdk-python` | [AxT-Team/uapi-sdk-python](https://github.com/AxT-Team/uapi-sdk-python) | Python 3.9+ 服务端与脚本 |
+| SDK | `uapi-sdk-typescript` | [AxT-Team/uapi-sdk-typescript](https://github.com/AxT-Team/uapi-sdk-typescript) | Node.js 18+ / TypeScript |
+| SDK | `uapi-browser-sdk` | [AxT-Team/uapi-browser-sdk](https://github.com/AxT-Team/uapi-browser-sdk) | 浏览器与 CDN ESM 直接加载 |
+| SDK | `uapi-sdk-go` | [AxT-Team/uapi-sdk-go](https://github.com/AxT-Team/uapi-sdk-go) | Go 1.22+ |
+| SDK | `uapi-sdk-rust` | [AxT-Team/uapi-sdk-rust](https://github.com/AxT-Team/uapi-sdk-rust) | Rust 1.75+（async / reqwest） |
+| SDK | `uapi-sdk-java` | [AxT-Team/uapi-sdk-java](https://github.com/AxT-Team/uapi-sdk-java) | Java 17+ |
+| SDK | `uapi-sdk-csharp` | [AxT-Team/uapi-sdk-csharp](https://github.com/AxT-Team/uapi-sdk-csharp) | .NET 7+ / C# |
+| SDK | `uapi-sdk-php` | [AxT-Team/uapi-sdk-php](https://github.com/AxT-Team/uapi-sdk-php) | PHP 8.1+ |
+| SDK | `uapi-sdk-cpp` | [AxT-Team/uapi-sdk-cpp](https://github.com/AxT-Team/uapi-sdk-cpp) | C++20 |
+| CLI | `uapi-cli` | [AxT-Team/uapi-cli](https://github.com/AxT-Team/uapi-cli) | 终端调试与 AI Agent 工具调用 |
+| MCP | `uapi-mcp` | [AxT-Team/uapi-mcp](https://github.com/AxT-Team/uapi-mcp) | MCP 协议客户端（Claude、Cursor、Codex 等） |
+| Skills | `uapi-agent-skills` | [AxT-Team/uapi-agent-skills](https://github.com/AxT-Team/uapi-agent-skills) | 按需加载单接口 Agent Skill |
+
+所有官方工具仓库均以 MIT 协议开源（Rust SDK 同时提供 MIT / Apache-2.0 双许可）。
+
+## 下一步
+
+<CardGrid>
+  <LinkCard title="多语言 SDK 快速开始" description="按语言查看安装命令与最小调用示例。" href="/uapi/getting-started/sdks/" />
+  <LinkCard title="鉴权、缓存与错误处理" description="了解 Token 鉴权、缓存穿透、限流响应头与各语言异常类型。" href="/uapi/getting-started/auth-and-errors/" />
+  <LinkCard title="uapi-cli 命令行工具" description="在终端或 AI 工作流中发现并调用 UAPI 接口。" href="/uapi/guides/cli/" />
+  <LinkCard title="uapi-mcp 与 Agent Skills" description="通过托管 MCP 端点或单接口 Skill 接入 AI 助手。" href="/uapi/guides/mcp/" />
+</CardGrid>

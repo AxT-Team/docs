@@ -29,7 +29,7 @@ const intro = [
   '',
   ...projects.map((p) => `- \`/${p.slug}/\`：${p.name} — ${p.description}`),
   '',
-  '每个文档页面的 Markdown 原文可通过在页面 URL 后追加 `index.md` 获取（例如 `/aurora/getting-started/installation/index.md`）。',
+  '每个文档页面的 Markdown 原文可通过在页面 URL 后追加 `index.md` 获取（例如 `/uapi/getting-started/sdks/index.md`）。',
   '',
 ];
 const index = [...intro];

@@ -1,0 +1,148 @@
+---
+title: 插件使用与开发
+description: 在 ACAgent 主机开启与信任插件、使用官方插件商店 acagent-plugins-store，以及编写 plugin.json、config_schema、采集脚本与沙箱插件页面。
+keywords: [ACAgent 插件, acagent-plugins-store, plugin.json, config_schema, window.acagent]
+---
+
+ACAgent 插件用于按需扩展主机采集能力（如 Docker 容器、API 额度、磁盘 SMART 等），或仅提供基于面板已有数据的分析页面。基础 Agent 保持轻量，未开启插件功能时零额外开销。
+
+<Aside type="caution">
+  被信任的插件以 Agent 服务的系统权限作为子进程运行，没有额外容器沙箱。请仅信任你审阅过或信得过的插件。
+</Aside>
+
+## 使用插件
+
+<Steps>
+
+1. **在主机开启插件**
+
+   在安装脚本中传入 `--plugins`（Linux）/ `-Plugins`（Windows），或在 `/etc/acagent/config.yaml` 中写入并重启 Agent：
+
+   ```yaml
+   plugins:
+     enabled: true
+   ```
+
+2. **在面板安装与下发**
+
+   在管理面板进入 **插件商店**，从插件仓库安装或上传本地 `.zip` 包；在 **已安装** 列表设置下发范围（指定主机 / 全部主机）并填写配置表单。
+
+   官方插件仓库：[AxT-Team/acagent-plugins-store](https://github.com/AxT-Team/acagent-plugins-store)（已收录 `docker-monitor`、`openai-monitor` 等官方插件）：
+
+   - GitHub Raw 索引：`https://raw.githubusercontent.com/AxT-Team/acagent-plugins-store/main/index.json`
+   - jsDelivr 镜像索引：`https://cdn.jsdelivr.net/gh/AxT-Team/acagent-plugins-store@main/index.json`
+
+3. **在受控主机上信任插件**
+
+   面板只能下发插件包，实际运行必须由主机管理员在本机确认：
+
+   ```sh
+   # 查看已下载的插件包与信任状态
+   sudo acagent plugin list
+
+   # 按包 SHA-256 逐个信任第三方插件（支持前 12 位以上前缀）
+   sudo acagent plugin trust <sha256>
+
+   # 或一次性信任所有带有效 AxT-Team 官方签名的插件（含后续更新）
+   sudo acagent plugin trust --official
+   ```
+
+   信任后 Agent 会在 15 秒内自动启动插件，无需重启服务。
+
+</Steps>
+
+### 常用 `acagent plugin` 命令
+
+| 命令 | 作用 |
+| --- | --- |
+| `acagent plugin list` | 列出已下载的插件包、官方签名与信任状态 |
+| `acagent plugin info <id>` | 查看包的清单、启动命令与文件列表 |
+| `acagent plugin trust [-y] <id \| file.zip>` | 信任指定包或预先信任本地 zip 包 |
+| `acagent plugin trust [-y] --official` | 信任所有带有效官方签名的插件 |
+| `acagent plugin untrust <id \| --official>` | 撤销信任，Agent 在 15 秒内停止对应插件 |
+
+### 权限放宽（如访问 `docker.sock`）
+
+插件继承 `acagent.service` 的全部 systemd 限制（只读文件系统、`MemoryDenyWriteExecute`、`MemoryMax=128M`）：
+
+- **访问 `docker.sock`**：重新运行 `install.sh` 追加 `--docker`，或通过 `sudo systemctl edit acagent` 添加 `SupplementaryGroups=docker`（等效于宿主机 root 权限）。
+- **运行 Node / Java 等 JIT 程序**：在 systemd drop-in 中设置 `MemoryDenyWriteExecute=no` 并调大 `MemoryMax`。
+
+## 开发插件
+
+插件是一个普通 `.zip` 压缩包（最大 64 MB，解包上限 256 MB、2000 文件，禁止符号链接与路径穿越），根目录包含 `plugin.json`：
+
+```json title="plugin.json"
+{
+  "name": "hello",
+  "title": "示例插件",
+  "version": "1.0.0",
+  "description": "每 30 秒上报自定义指标。",
+  "author": "you",
+  "homepage": "https://example.com/hello",
+  "icon": "hand",
+  "mode": "interval",
+  "interval_s": 30,
+  "timeout_s": 10,
+  "command": {
+    "linux/amd64": ["./hello-linux-amd64"],
+    "linux": ["sh", "run.sh"],
+    "*": ["python3", "run.py"]
+  },
+  "page": "page.html"
+}
+```
+
+- `command` 与 `page` 至少声明一个；仅有 `page` 的纯页面插件无需下发到主机，也不需要主机信任。
+- `command` 为 argv 数组（不经过 shell），按 `os/arch` → `os` → `*` 匹配平台。
+
+### 配置表单（`config_schema`）与密钥字段（`secret`）
+
+在 `plugin.json` 中声明 `config_schema.fields` 后，面板会自动渲染配置表单，支持 `string`、`text`、`secret`、`number`、`integer`、`boolean`、`select`、`string_list`、`list` 类型：
+
+- `secret` 字段在面板回显时掩码为 `********@<路径>`，仅在保存与下发给 Agent 时传递真实值。
+- 插件页面收到的 `acagent:data` 会彻底移除所有 `secret` 字段，避免密钥暴露给前端页面。
+
+### 采集程序运行约定
+
+- **`interval` 模式（默认）**：按 `interval_s`（5～86400s）周期执行，stdout 输出**一个完整 JSON 文档**，退出码 `0`。
+- **`daemon` 模式**：常驻运行，stdout **每行输出一个 JSON 文档**（最多每秒转发一条），意外退出会自动重启。
+- 单条上报上限 256 KB；失败时附带最后 1 KB stderr 上报。
+
+运行时注入的环境变量：
+
+| 变量 | 说明 |
+| --- | --- |
+| `ACAGENT_PLUGIN_ID` | 插件包完整 SHA-256 |
+| `ACAGENT_PLUGIN_NAME` / `ACAGENT_PLUGIN_VERSION` | 插件名称与版本 |
+| `ACAGENT_PLUGIN_DIR` | 解包目录（每次启动重解，请勿写入） |
+| `ACAGENT_PLUGIN_DATA` | 按插件名隔离的可写持久化目录（升级保留） |
+| `ACAGENT_PLUGIN_CONFIG` | 面板配置的 JSON 文件路径（仅 Agent 用户可读，含真实 `secret` 值） |
+
+<Aside type="caution">
+  `ACAGENT_PLUGIN_CONFIG` 来自 Server，切勿把其中的字符串直接拼进命令行或任意文件路径执行，以免破坏 Agent 无执行面的安全模型。
+</Aside>
+
+### 插件页面与 `window.acagent` SDK
+
+声明 `page` 后，面板会在沙箱 `iframe` 中渲染该 HTML 文件。引入 `/api/public/plugin-sdk.js`（以及可选的 `/api/public/plugin-ui.css` 自动同步暗色/亮色主题）即可接收上报数据并只读查询面板监控接口：
+
+```html title="page.html"
+<link rel="stylesheet" href="/api/public/plugin-ui.css">
+<script src="/api/public/plugin-sdk.js"></script>
+<script>
+  acagent.onData((msg) => {
+    // msg.theme: "dark" | "light"
+    // msg.plugin: { id, name, title, version, config }
+    // msg.hosts: [{ agent_id, agent_name, online, state, report }]
+    console.log(msg.hosts);
+  });
+
+  async function loadOverview() {
+    const hosts = await acagent.get("/api/agents");
+    console.log(hosts);
+  }
+</script>
+```
+
+`acagent.get(path)` 仅支持只读 `GET` 请求（主机、指标、监控、告警、文件、进程、分组、状态页及本插件自身上报记录），无法访问通知渠道、API Key、用户或其他插件，也无法调用任何写接口。

@@ -1,0 +1,175 @@
+---
+title: uapi-mcp（MCP Server）
+description: 通过官方托管端点或本地 stdio / HTTP / SSE 运行 uapi-mcp，将 uapis.cn 的 100+ 公共 API 接入 Claude、Cursor、Codex 等 MCP 客户端。
+keywords: [uapi-mcp, MCP, Model Context Protocol, Claude, Cursor, Codex]
+---
+
+[`uapi-mcp`](https://github.com/AxT-Team/uapi-mcp) 是 `uapis.cn` 的官方 MCP（Model Context Protocol）Server，将 UAPI 的搜索、翻译、图像、文本处理、网络查询与网页解析能力暴露为标准化工具，支持 Streamable HTTP、stdio 与 SSE 三种传输方式。
+
+## 方式一：连接官方托管服务（推荐）
+
+绝大多数支持远程 MCP 的客户端只需配置官方托管地址即可使用，无需本地安装：
+
+```text
+https://uapis.cn/mcp
+```
+
+<Tabs syncKey="uapi-mcp-hosted">
+  <TabItem label="Claude Desktop / Claude Code">
+
+```json title="claude_desktop_config.json"
+{
+  "mcpServers": {
+    "uapi": {
+      "transport": "streamable-http",
+      "url": "https://uapis.cn/mcp"
+    }
+  }
+}
+```
+
+  </TabItem>
+  <TabItem label="Cursor">
+
+```json title=".cursor/mcp.json"
+{
+  "mcpServers": {
+    "uapi": {
+      "url": "https://uapis.cn/mcp"
+    }
+  }
+}
+```
+
+  </TabItem>
+</Tabs>
+
+发现元数据端点：
+
+- Server Card：`https://uapis.cn/.well-known/mcp/server-card.json`
+- WebMCP 描述：`https://uapis.cn/.well-known/webmcp`
+- OpenAPI 规范：`https://uapis.cn/openapi.json`
+- LLM 上下文：`https://uapis.cn/llms.txt`
+
+## 方式二：安装桌面资源包（MCP Bundle）
+
+支持桌面扩展（`.mcpb`）的客户端（如 Claude Desktop）可以直接下载预构建包并拖入安装：
+
+1. 下载最新资源包：`https://github.com/AxT-Team/uapi-mcp/releases/latest/download/mcp-server.mcpb`
+2. 在资源包设置中填入 `uapikey`（免费接口可留空，付费接口或额度用尽时在 [uapis.cn/console](https://uapis.cn/console) 创建）。
+3. 如需管理员范围工具，再补充 `UapiAdminBearerAuth`。
+
+## 方式三：本地运行（npx / 源码）
+
+需要 Node.js 18+。
+
+<Tabs syncKey="uapi-mcp-local">
+  <TabItem label="npx 直接启动">
+
+```sh
+npx -y uapi-mcp start --mode dynamic
+```
+
+或全局安装后运行：
+
+```sh
+npm install -g uapi-mcp
+uapi-mcp start --mode dynamic
+```
+
+  </TabItem>
+  <TabItem label="从源码构建">
+
+```sh
+git clone https://github.com/AxT-Team/uapi-mcp.git
+cd uapi-mcp
+npm install
+npm run build
+
+# 启动 stdio 服务
+node ./bin/mcp-server.js start --mode dynamic
+
+# 启动 Streamable HTTP 服务（入口：http://127.0.0.1:39002/mcp）
+node ./bin/mcp-server.js serve --mode dynamic --port 39002
+
+# 启动 SSE 服务（入口：http://127.0.0.1:39001/sse）
+node ./bin/mcp-server.js start --transport sse --mode dynamic --port 39001
+```
+
+  </TabItem>
+</Tabs>
+
+### 本地客户端配置示例
+
+<Tabs syncKey="uapi-mcp-clients">
+  <TabItem label="通用 stdio JSON">
+
+```json
+{
+  "mcpServers": {
+    "Uapi Mcp": {
+      "command": "npx",
+      "args": ["-y", "uapi-mcp", "start", "--mode", "dynamic"],
+      "env": {
+        "UAPI_MCP_UAPIKEY": "YOUR_UAPI_KEY"
+      }
+    }
+  }
+}
+```
+
+  </TabItem>
+  <TabItem label="Codex（HTTP）">
+
+```toml title="config.toml"
+[mcp_servers."Uapi Mcp"]
+url = "http://127.0.0.1:39002/mcp"
+http_headers = { "UapiKey" = "YOUR_UAPI_KEY" }
+```
+
+  </TabItem>
+  <TabItem label="Claude Code CLI">
+
+```sh
+claude mcp add UapiMcp -- npx -y uapi-mcp start --mode dynamic
+```
+
+  </TabItem>
+  <TabItem label="Gemini CLI">
+
+```sh
+gemini mcp add UapiMcp -- npx -y uapi-mcp start --mode dynamic
+```
+
+  </TabItem>
+</Tabs>
+
+## 动态发现模式（`--mode dynamic`）与作用域
+
+由于 UAPI 包含 100+ 接口，默认推荐使用 `--mode dynamic`。该模式不会在建连时一次性向模型注入全部工具定义，而是只注册 4 个元工具，由模型按需检索并调用：
+
+- `list_tools`：列出可用工具名称与简介
+- `describe_tool_input`：查看指定工具的输入 Schema
+- `execute_tool`：按名称与参数执行工具
+- `list_scopes`：列出当前服务开放的作用域
+
+还可以配合 `--scope` 限制暴露的工具范围：
+
+```sh
+# 仅启动公开只读工具
+node ./bin/mcp-server.js serve --mode dynamic --scope read
+
+# 仅启动管理员工具
+node ./bin/mcp-server.js serve --mode dynamic --scope admin --uapi-admin-bearer-auth YOUR_ADMIN_TOKEN
+```
+
+## 鉴权配置项
+
+| 配置项 | 命令行参数 | 环境变量 | HTTP 请求头 | 说明 |
+| --- | --- | --- | --- | --- |
+| `uapikey` | `--uapikey` | `UAPI_MCP_UAPIKEY` | `UapiKey` | 日常与公开工具使用，服务端转换为上游 `Authorization: Bearer` |
+| `UapiAdminBearerAuth` | `--uapi-admin-bearer-auth` | `UAPI_MCP_UAPI_ADMIN_BEARER_AUTH` | `UapiAdminBearerAuth` | 仅管理员范围工具需要；两者同时存在时优先使用管理员 Token |
+
+<Aside type="tip">
+  如果访客额度或免费积分用尽，可在 [uapis.cn](https://uapis.cn) 注册并在控制台创建 UAPI Key，将其填入 `uapikey` 即可继续使用。
+</Aside>

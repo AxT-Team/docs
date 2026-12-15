@@ -1,0 +1,38 @@
+---
+title: 常见问题
+description: AxTBot v2.2 安装、配置、Webhook 与插件开发常见问题。
+keywords: [AxTBot FAQ, Python 版本, Webhook, 插件加载, AGPL]
+faq:
+  - q: AxTBot v2.2 支持哪些 Python 版本？
+    a: 根据 pyproject.toml 的 requires-python 声明，AxTBot v2.2 要求 Python 3.11 及以上版本。
+  - q: 为什么旧文档里的 src.Utils.PluginBase 或 __metadata__ 在 v2.2 中无法导入？
+    a: AxTBot v2.2 已重构为 app.classes.framework.Metadata.PluginMetadata（变量名 __meta__）与 app.modules.MsgProcesser 装饰器体系，请以本页文档与当前仓库源码为准。
+  - q: 如何临时禁用某个已安装的插件？
+    a: 在 .env.local 中配置 FRAMEWORK_DISABLE_PLUGINS，将需要禁用的插件名称加入列表后重启服务。
+  - q: 如何在更新 SSL 证书后不中断地让服务生效？
+    a: 将新证书放入 data/certs/ 目录，并在 .env.local 中开启 FRAMEWORK_CERT_RELOAD_ENABLED=true，随后向 POST /api/certificate/reload 发送请求触发热重载。
+---
+
+## AxTBot v2.2 要求哪个 Python 版本？
+
+要求 **Python 3.11+**（见仓库 `pyproject.toml` 中的 `requires-python = ">=3.11"`）。旧版教程中提到的 Python 3.8 / 3.10 已不适用于 v2.2。
+
+## 旧文档里的 `src.Utils.PluginBase` / `__metadata__` 为什么找不到？
+
+AxTBot v2.2 重构了目录与插件接口：
+
+- 插件元数据类现位于 `app.classes.framework.Metadata.PluginMetadata`，模块变量名为 `__meta__`。
+- 事件装饰器位于 `app.modules.MsgProcesser`（`on_command`、`on_message`、`on_all_message`、`on_interaction`）。
+- 启动方式现为 `axtbot run`（由 `bot.py` 托管 Uvicorn），不再使用旧版 `python main.py`。
+
+## 如何临时禁用某个插件？
+
+在 `.env.local` 中将对应插件名加入 `FRAMEWORK_DISABLE_PLUGINS`，然后重启 `axtbot run` 即可跳过该插件的加载。
+
+## HTTPS 证书到期后如何更新？
+
+如果你使用框架内置的 `data/certs/` 证书加载模式，只需替换该目录下的证书与私钥文件；若已开启 `FRAMEWORK_CERT_RELOAD_ENABLED=true`，可调用 `POST /api/certificate/reload` 触发重载。若由 Nginx / Caddy 终结 HTTPS，则在反向代理侧续签证书即可。
+
+## AxTBot 使用什么开源协议？
+
+AxTBot 采用 **AGPL-3.0** 协议开源。修改框架源码并对外提供网络服务时，请遵守 AGPL-3.0 的源码开放要求。

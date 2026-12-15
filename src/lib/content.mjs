@@ -30,7 +30,7 @@ function lastUpdated(file) {
 /** @type {Doc[] | undefined} */
 let cache;
 
-/** 读取 content/ 下的全部文档。id 形如 `aurora/guides/theming`，目录的 index.mdx 对应目录本身。 */
+/** 读取 content/ 下的全部文档。id 形如 `acagent/guides/security`，目录的 index.mdx 对应目录本身。 */
 export function getDocs() {
   if (cache && process.env.NODE_ENV === 'production') return cache;
   /** @type {Doc[]} */

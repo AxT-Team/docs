@@ -40,5 +40,3 @@ npm run check    # 类型检查
 - JSON-LD：TechArticle、BreadcrumbList、SoftwareSourceCode；frontmatter 的 `faq` 字段生成 FAQPage
 - `llms.txt`、`llms-full.txt`、`llms-small.txt`
 - 每页 `index.md` 原文与 `<link rel="alternate" type="text/markdown">`
-
-> 当前的 Aurora / Nimbus / Tidal 为示例项目，请替换为真实项目内容。

@@ -1,0 +1,120 @@
+---
+title: 配置与运维
+description: acserver 与 acagent 的完整 YAML 配置参考、数据保留与 SQLite 数据库压缩、在线备份恢复及日常升级方法。
+keywords: [ACAgent 配置, config.yaml, SQLite 备份, VACUUM, 数据保留]
+---
+
+## Server 配置（`/etc/acserver/config.yaml`）
+
+```yaml title="/etc/acserver/config.yaml"
+listen: 127.0.0.1:8080                  # 前方有反向代理时建议仅监听本机
+data_dir: /var/lib/acserver             # SQLite 数据库与插件包目录
+public_url: https://probe.example.com   # 用于生成面板内的 Agent 安装命令
+
+# allowed_origins:                      # 代理改写 Host 头时，额外允许的浏览器来源
+#   - panel.example.com
+
+trusted_proxies:                        # 仅来自这些网段的请求才信任 X-Forwarded-* / CF-Connecting-IP / X-Real-IP
+  - 127.0.0.1/32
+
+admin:
+  username: admin
+  password: change-me                   # 仅在数据库为空、创建首个管理员时生效
+
+agent:
+  report_interval_s: 5                  # 默认上报间隔
+  offline_after: 30s                    # 超过该时长无上报视为离线
+
+probes:                                 # Server 端执行可用性监控时禁止访问的网段
+  deny_cidrs:                           # 默认屏蔽云厂商元数据地址；设 [] 表示不限制
+    - 169.254.169.254/32
+
+retention:                              # 数据保留时长，可在面板「设置 → 数据库」中覆盖
+  raw: 24h                              # 原始精度指标
+  minute: 336h                          # 1 分钟聚合指标（14 天）
+  results: 2160h                        # 监控结果与插件上报（90 天）
+  files: 720h                           # 文件统计结果（30 天）
+  events: 4320h                         # 告警、进程事件与通知记录（180 天）
+```
+
+<Aside type="note">
+  旧配置字段 `trust_proxy: true` 已被 `trusted_proxies` 替代，建议明确写出反向代理或 CDN 的回源 CIDR。
+</Aside>
+
+## Agent 配置（`/etc/acagent/config.yaml`）
+
+```yaml title="/etc/acagent/config.yaml"
+server:
+  endpoints:
+    - wss://probe.example.com/agent/ws
+    - wss://probe-cdn.example.com/agent/ws
+  selection: auto                       # auto：按延迟择优；ordered：按顺序使用
+  token: aca_xxxxxxxxxxxxxxxxxxxxxxxx
+
+report:
+  interval: 5s                          # 1s～60s
+
+collect:
+  exclude_interfaces: ["lo", "docker*", "veth*", "br-*"]
+  exclude_mountpoints: ["/boot*", "/snap/*"]
+
+probes:
+  enabled: true                         # false 时拒绝 Server 下发的全部探测任务
+  deny_cidrs: [169.254.0.0/16]          # 禁止探测的网段，Server 无法覆盖
+  max_tasks: 50
+
+buffer:                                 # 断线期间的本地内存缓存
+  max_age: 30m
+  max_items: 4000
+
+deep:                                   # 深入监控，默认全部关闭
+  files:
+    enabled: false
+    allow_paths: [/var/log, /var/cache] # 仅允许统计这些目录及其子目录
+    max_entries: 200000
+  processes:
+    enabled: false
+    include_cmdline: false              # 可选上报命令行（尽力脱敏）
+    min_interval: 30s                   # Server 请求的间隔不会低于此值
+
+plugins:                                # 插件功能，默认关闭
+  enabled: false
+```
+
+修改配置后重启生效：`sudo systemctl restart acagent`。
+
+## 数据保留与数据库维护
+
+Server 每分钟把原始指标聚合为 1 分钟粒度数据，并每小时按保留时长清理过期记录。管理员可在面板 **设置 → 数据库** 中：
+
+- 查看当前数据库体积、可回收空间、每类数据的行数与最早时间戳。
+- 修改各类数据的保留时长（保存后优先生效；可随时「恢复配置文件的值」）。
+- 手动立即清理过期数据。
+- 执行数据库压缩（`VACUUM`）释放磁盘空间（压缩期间读写会短暂等待，需要约等于当前数据库大小的可用磁盘空间）。
+
+## 在线备份与恢复
+
+所有持久化状态均位于 `data_dir` 中，包括 `acserver.db`（SQLite WAL 模式）与插件包目录。
+
+### 不停机在线备份
+
+```sh
+sqlite3 /var/lib/acserver/acserver.db ".backup '/backup/acserver-$(date +%F).db'"
+```
+
+### 恢复步骤
+
+1. 停止 `acserver` 服务。
+2. 将备份文件放回 `data_dir/acserver.db`。
+3. 删除同目录下的 `acserver.db-wal` 与 `acserver.db-shm`。
+4. 重新启动 `acserver`。
+
+<Aside type="caution">
+  `acserver.db` 中明文保存了通知渠道凭据（如 SMTP 密码、Telegram Bot Token）与插件密钥，备份文件请按敏感凭据妥善加密保管。
+</Aside>
+
+## 升级
+
+- **Server（Docker）**：拉取新镜像 `docker pull ghcr.io/axt-team/acserver:latest` 并重建容器（保留数据卷）。
+- **Server（二进制）**：备份数据库后替换 `/usr/local/bin/acserver` 并执行 `sudo systemctl restart acserver`；启动时自动执行数据库结构迁移。
+- **Agent**：在对应主机重新执行安装命令。

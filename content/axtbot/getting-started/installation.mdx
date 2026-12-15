@@ -1,0 +1,119 @@
+---
+title: 安装与运行
+description: 安装 Python 3.11+ 与 uv，克隆 AxTBot v2.2 仓库，配置 .env.local 并通过 axtbot CLI 启动 Webhook 服务。
+keywords: [AxTBot 安装, uv, axtbot run, axtbot init, QQ 机器人 Webhook]
+---
+
+AxTBot v2.2 要求 **Python 3.11 及以上版本**，推荐使用 `uv` 管理依赖与虚拟环境。
+
+## 从源码安装并启动
+
+<Steps>
+
+1. **克隆仓库并准备虚拟环境**
+
+   ```sh
+   git clone https://github.com/AxT-Team/AxTBot.git
+   cd AxTBot
+   python -m venv .venv
+   ```
+
+   激活虚拟环境：
+
+   <Tabs syncKey="os-shell">
+     <TabItem label="Linux / macOS">
+
+   ```sh
+   source .venv/bin/activate
+   ```
+
+     </TabItem>
+     <TabItem label="Windows (PowerShell)">
+
+   ```powershell
+   .\.venv\Scripts\Activate.ps1
+   ```
+
+     </TabItem>
+   </Tabs>
+
+2. **安装 `uv` 并同步依赖**
+
+   ```sh
+   pip install uv
+   uv sync
+   ```
+
+   `pyproject.toml` 注册了命令行入口 `axtbot = "axtbot_cli.__main__:main"`，同步依赖后即可在虚拟环境中直接使用 `axtbot` 命令。
+
+3. **创建环境配置文件**
+
+   将 `.env.example` 复制为 `.env.local`，填入你在 QQ 开放平台获取的 `AppID` 与 `AppSecret`：
+
+   ```sh
+   cp .env.example .env.local
+   ```
+
+   ```dotenv title=".env.local"
+   FRAMEWORK_APPID="102833640"
+   FRAMEWORK_BOT_SECRET="your_bot_secret"
+   HOST=0.0.0.0
+   PORT=8000
+   ```
+
+4. **启动机器人**
+
+   ```sh
+   axtbot run
+   ```
+
+   如需临时覆盖监听地址或端口，或仅检查启动配置而不真正拉起服务，可使用 CLI 参数：
+
+   ```sh
+   # 检查入口文件、环境文件与监听配置（不启动服务）
+   axtbot run --dry-run
+
+   # 指定主机与端口
+   axtbot run --host 127.0.0.1 --port 8080
+   ```
+
+</Steps>
+
+## 使用 `axtbot init` 初始化项目骨架
+
+如果你希望在独立目录中管理自己的机器人实例，可以运行：
+
+```sh
+axtbot init
+```
+
+该命令会在当前目录生成最小项目结构（包含 `bot.py`、`.env.local`、`.gitignore` 与 `plugins/` 目录），已存在的文件默认跳过；传入 `--force` 可强制覆盖。
+
+<FileTree>
+
+- my-bot/
+  - **bot.py** Uvicorn 启动入口（包含 HTTPS 证书自动发现与热重载逻辑）
+  - **.env.local** 本地环境变量配置
+  - .gitignore
+  - plugins/ 本地插件目录
+
+</FileTree>
+
+## 接入 QQ 开放平台 Webhook
+
+服务启动后，AxTBot 会在以下地址监听 QQ 开放平台的回调请求：
+
+```text
+POST http://<你的服务器地址>:<PORT>/webhook
+```
+
+<Aside type="note">
+  QQ 开放平台要求 Webhook 回调地址为公网可访问的 HTTPS 地址。你可以直接将证书放入项目 `data/certs/` 目录由 `bot.py` 自动加载，或通过 Nginx / Caddy 反向代理将 HTTPS 流量转发到 AxTBot 的本地端口。
+</Aside>
+
+框架启动时会自动响应 QQ 开放平台的回调地址验证事件（`op == 13`），无需额外编写验签代码。可通过心跳接口确认服务在线状态：
+
+```sh
+curl http://127.0.0.1:8000/api/heartbeat
+# {"code": 200, "message": "I'm online!"}
+```

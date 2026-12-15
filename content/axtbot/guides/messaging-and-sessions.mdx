@@ -1,0 +1,102 @@
+---
+title: 消息收发、富媒体与多轮会话
+description: 使用 AxTBot v2.2 的 reply/send 方法发送文本、引用、艾特、Markdown、按钮与图片，并通过 SessionManager 实现多轮对话，以及使用插件配置、日志与自定义 FastAPI 路由。
+keywords: [AxTBot reply, send, Markdown, SessionManager, get_plugin_config, register_plugin_router]
+---
+
+本页介绍插件内部最常用的运行时 API：消息回复与主动发送、富媒体消息、多轮会话等待，以及插件配置、日志与自定义 HTTP 路由。
+
+## 回复与发送消息
+
+消息事件对象（基类 `Message`，以及 `GroupMessage`、`PrivateMessage` 等适配器消息类）均提供异步 `reply()` 与 `send()` 方法：
+
+```python
+# 回复当前消息
+await event.reply("收到你的指令了")
+
+# 开启引用回复并艾特发送者
+await event.reply("请确认参数", quote=True, at_user=True)
+
+# 主动向当前会话发送消息
+await event.send("这是一条主动推送消息")
+```
+
+### 富媒体与交互消息
+
+`reply()` 与 `send()` 支持以下常见参数组合（具体能力取决于 QQ 开放平台对应机器人权限）：
+
+- **纯文本**：传入字符串 `content`，配合 `quote=True`（引用原消息）、`at_user=True`（艾特发送者）。
+- **图片与媒体**：先调用 `await event.upload_image(...)` 上传图片获取媒体信息，再通过 `media` 参数发送；开启 `FRAMEWORK_MEDIA_LOCAL_UPLOAD=true` 时支持本地文件托管上传。
+- **Markdown 与按钮键盘**：传入 `markdown` 对象与 `keyboard` 按钮配置，结合 `@on_interaction()` 处理用户的按钮点击回调。
+
+<Aside type="caution">
+  QQ 官方机器人对 Markdown 模板、按钮键盘与主动推送频率均有平台侧权限与配额限制。如果消息发送被平台拒绝，请检查 `logs/` 中的接口返回码与开放平台控制台权限配置。
+</Aside>
+
+## 多轮会话（`SessionManager`）
+
+当指令需要用户连续输入多条信息时，可以使用 `app.classes.framework.Session` 中的 `SessionManager` 创建会话并等待下一条消息：
+
+```python title="多轮交互示例"
+from app.classes.framework.Session import SessionManager
+from app.modules.MsgProcesser import on_command
+
+@on_command("register")
+async def handle_register(event):
+    session_id = f"{event.group_openid}:{event.user_id}"
+    session = SessionManager.create(session_id, timeout=60)
+
+    await event.reply("请在 60 秒内发送你的昵称：")
+    try:
+        next_msg = await session.wait_for_message()
+        await next_msg.reply(f"已记录你的昵称：{next_msg.content}")
+    except TimeoutError:
+        await event.reply("输入超时，已取消本次操作。")
+    finally:
+        SessionManager.remove(session_id)
+```
+
+`SessionManager` 提供三个核心类方法：
+
+- `SessionManager.create(session_id, timeout=60)`：创建并登记会话，返回 `Session` 实例。
+- `SessionManager.get(session_id)`：按 `session_id` 获取已有会话。
+- `SessionManager.remove(session_id)`：移除会话，建议始终放在 `finally` 中清理。
+
+## 插件配置、日志与自定义路由
+
+### 读取插件专属配置
+
+AxTBot 在 `app.modules.Config` 中提供 `get_plugin_config`，为每个插件隔离配置读写：
+
+```python
+from app.modules.Config import get_plugin_config
+
+plugin_cfg = get_plugin_config("hello_plugin")
+```
+
+### 使用框架日志器
+
+从 `app.modules.Logger` 导入 `logger`，输出会自动遵循 `FRAMEWORK_LOG_LEVEL` 与 `FRAMEWORK_LOG_DIR` 配置：
+
+```python
+from app.modules.Logger import logger
+
+logger.info("hello_plugin 已初始化")
+```
+
+### 注册插件自定义 FastAPI 路由
+
+插件可以通过 `register_plugin_router` 把自己的 FastAPI `APIRouter` 挂载到框架主应用中（例如提供 Webhook 扩展或健康检查接口）：
+
+```python title="注册自定义路由"
+from fastapi import APIRouter
+from app.router import register_plugin_router
+
+plugin_router = APIRouter(prefix="/hello", tags=["hello_plugin"])
+
+@plugin_router.get("/ping")
+async def plugin_ping():
+    return {"ok": True}
+
+register_plugin_router(plugin_router)
+```
