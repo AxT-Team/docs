@@ -1,0 +1,57 @@
+---
+title: 接入新项目
+description: 两步为你的项目添加独立的文档路径、侧栏、搜索范围与 AI 索引。
+---
+
+每个项目拥有独立的路径前缀（如 `/aurora/`）、独立的侧栏，以及独立的 `llms.txt` 文档集。
+
+<Steps>
+
+1. **注册项目**
+
+   在 `site.config.mjs` 的 `projects` 数组里加一项：
+
+   ```js title="site.config.mjs"
+   {
+     slug: 'my-project',          // URL 前缀：/my-project/
+     name: 'My Project',
+     tagline: '一句话介绍',
+     description: '用于搜索结果与分享卡片的完整描述。',
+     icon: 'star',
+     accent: '#f59e0b',
+     version: 'v1.0.0',
+     repo: 'https://github.com/your-org/my-project',
+     license: 'MIT',
+     language: 'TypeScript',
+     sidebar: [
+       { label: '开始', items: ['my-project', 'my-project/getting-started/installation'] },
+     ],
+   }
+   ```
+
+2. **编写文档**
+
+   <FileTree>
+
+   - content/
+     - my-project/
+       - **index.mdx** 项目首页
+       - getting-started/
+         - installation.mdx
+       - guides/
+       - reference/
+
+   </FileTree>
+
+</Steps>
+
+完成后，以下内容会自动生成：
+
+| 产物 | 路径 |
+| --- | --- |
+| 项目首页与侧栏 | `/my-project/` |
+| 首页项目卡片 | `/` |
+| 分享卡片图 | `/og/my-project/….png` |
+| 结构化数据 | 每个页面的 JSON-LD |
+| AI 文档索引 | `/llms.txt` 中的项目条目 |
+| 页面 Markdown | `/my-project/…/index.md` |

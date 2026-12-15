@@ -1,0 +1,62 @@
+import Link from 'next/link';
+import { site } from '@site';
+import { getDoc, resolveSection, sections } from '@/lib/content.mjs';
+import { ArrowUpRight } from 'lucide-react';
+import { Icon, GitHubMark } from './icons';
+
+/** 左侧导航。手机端它同时是抽屉菜单，顶部多一组项目切换。 */
+export function Sidebar({ id }: { id?: string }) {
+  const section = id ? resolveSection(id) : undefined;
+  return (
+    <aside className={`sidebar${section ? '' : ' drawer-only'}`} id="sidebar">
+      <nav aria-label="文档导航">
+        <ul className="switcher">
+          {sections.map((s) => (
+            <li key={s.slug}>
+              <Link href={`/${s.slug}/`} prefetch={false} aria-current={s.slug === section?.slug ? 'true' : undefined}>
+                <Icon name={s.icon} />
+                {s.name}
+              </Link>
+            </li>
+          ))}
+        </ul>
+        {section && (
+          <div className="project-meta">
+            <strong>
+              <Icon name={section.icon} />
+              {section.name}
+            </strong>
+            {section.project && (
+              <p>
+                <span>{section.project.version}</span>
+                <span>{section.project.license}</span>
+                <a href={section.project.repo} rel="noopener">
+                  源码
+                  <ArrowUpRight size={13} aria-hidden="true" />
+                </a>
+              </p>
+            )}
+          </div>
+        )}
+        {section?.sidebar.map((group: { label: string; items: string[] }) => (
+          <section key={group.label} className="nav-group">
+            <h2>{group.label}</h2>
+            <ul>
+              {group.items.map((item) => (
+                <li key={item}>
+                  <Link href={`/${item}/`} aria-current={item === id ? 'page' : undefined}>
+                    {item === section.slug ? '概览' : (getDoc(item)?.title ?? item)}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ))}
+        <a className="sidebar-gh" href={site.repo} rel="noopener">
+          <GitHubMark size={16} />
+          GitHub
+        </a>
+      </nav>
+    </aside>
+  );
+}

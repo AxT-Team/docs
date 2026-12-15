@@ -1,0 +1,42 @@
+---
+title: 无障碍
+description: Aurora 组件的键盘交互、ARIA 语义与颜色对比度约定，以及如何在你的应用中保持无障碍。
+keywords: [无障碍, a11y, WAI-ARIA, 键盘导航]
+---
+
+Aurora 的每个组件都以 [WAI-ARIA 编写实践](https://www.w3.org/WAI/ARIA/apg/) 为基准实现，并在 NVDA、VoiceOver 与 TalkBack 下测试。
+
+## 键盘交互
+
+| 按键 | 行为 |
+| --- | --- |
+| <kbd>Tab</kbd> | 移动到下一个可聚焦组件 |
+| <kbd>Enter</kbd> / <kbd>Space</kbd> | 激活按钮、切换开关 |
+| <kbd>Esc</kbd> | 关闭对话框、下拉菜单 |
+| <kbd>↑</kbd> <kbd>↓</kbd> | 在菜单、列表项之间移动 |
+
+## 焦点管理
+
+- 对话框打开时，焦点移入对话框并被限制在其中；关闭后回到触发元素。
+- 所有可交互组件都有清晰可见的 `:focus-visible` 样式。
+- 禁用状态使用 `aria-disabled`，保留在 Tab 序列中以便读屏器发现。
+
+## 颜色对比度
+
+默认主题满足 WCAG 2.2 AA：正文 4.5:1，大号文字与图形 3:1。
+
+<Aside type="tip">
+  用浏览器开发者工具的「无障碍」面板可以快速检查任意元素的对比度。
+</Aside>
+
+## 你需要做的
+
+组件无法替你完成全部工作：
+
+1. 为图标按钮提供 `label` 属性。
+2. 表单控件始终搭配可见的标签。
+3. 不要只依靠颜色传达状态。
+
+```html
+<au-button icon="trash" label="删除这条记录"></au-button>
+```

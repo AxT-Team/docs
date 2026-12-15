@@ -1,0 +1,111 @@
+---
+title: 组件一览
+description: 文档中可用的排版组件：提示块、标签页、步骤、卡片、文件树、徽章与代码块。
+---
+
+以下组件在 `.mdx` 文件中可以直接使用，不需要 import。
+
+## 提示块
+
+<Aside>补充说明，读者可以跳过。</Aside>
+<Aside type="tip">更好的做法或捷径。</Aside>
+<Aside type="caution">可能导致意外结果的操作。</Aside>
+<Aside type="danger">可能造成数据丢失或安全问题。</Aside>
+
+```mdx
+<Aside type="tip">更好的做法或捷径。</Aside>
+```
+
+## 标签页
+
+<Tabs syncKey="pkg">
+  <TabItem label="npm">`npm install`</TabItem>
+  <TabItem label="pnpm">`pnpm install`</TabItem>
+  <TabItem label="yarn">`yarn`</TabItem>
+</Tabs>
+
+相同 `syncKey` 的标签页会在全站同步选择。
+
+## 步骤
+
+<Steps>
+
+1. 第一步的说明。
+2. 第二步的说明。
+
+   步骤内可以包含段落与代码。
+3. 完成。
+
+</Steps>
+
+## 卡片
+
+<CardGrid>
+  <Card title="信息卡片" icon="info">用于并列展示特性。</Card>
+  <Card title="另一张卡片" icon="star">图标来自内置图标集。</Card>
+</CardGrid>
+
+<CardGrid>
+  <LinkCard title="链接卡片" description="整张卡片可点击。" href="/community/" />
+  <LinkCard title="写作规范" description="带描述的导航入口。" href="/community/writing-guide/" />
+</CardGrid>
+
+## 按钮与徽章
+
+<LinkButton href="/community/">主要按钮</LinkButton>
+<LinkButton href="/community/" variant="secondary">次要按钮</LinkButton>
+
+<Badge text="默认" /> <Badge text="稳定" variant="success" /> <Badge text="实验性" variant="caution" /> <Badge text="已废弃" variant="danger" />
+
+## 文件树
+
+<FileTree>
+
+- content/
+  - aurora/
+    - **index.mdx** 项目首页
+    - guides/
+- site.config.mjs
+- package.json
+
+</FileTree>
+
+## 代码块
+
+支持标题、行高亮与增删标记：
+
+```js title="example.js" {2} ins={4} del={5}
+function greet(name) {
+  const message = `你好，${name}`;
+  console.log(message);
+  return message;
+  return null;
+}
+```
+
+终端样式：
+
+```sh
+npm run build
+```
+
+## 表格
+
+| 语法 | 效果 | 说明 |
+| --- | --- | --- |
+| `**粗体**` | **粗体** | 强调关键词 |
+| `` `代码` `` | `代码` | 标识符、命令、文件名 |
+| `<kbd>` | <kbd>Ctrl</kbd> + <kbd>K</kbd> | 键盘按键 |
+
+## 折叠内容
+
+<details>
+<summary>点击展开</summary>
+
+不常用但需要保留的内容可以折叠起来。
+
+</details>
+
+## 引用
+
+> 好的文档让读者用最短的时间完成手头的事。

@@ -1,0 +1,43 @@
+---
+title: 常见问题
+description: Nimbus 使用中的常见问题：权限错误、部署超时、回滚范围与多服务器支持。
+keywords: [Nimbus FAQ, 故障排查]
+faq:
+  - q: Nimbus 部署时提示 Permission denied 怎么办？
+    a: 确认部署用户对配置中的 path 目录有写权限，并运行 nimbus doctor --env <环境> 检查 SSH 连接与目录权限。
+  - q: Nimbus 的回滚会回滚数据库吗？
+    a: 不会。回滚只切换文件版本。数据库变更需要在 on_rollback 钩子里自行处理。
+  - q: Nimbus 支持同时部署到多台服务器吗？
+    a: 支持。把 host 写成数组即可，Nimbus 会在所有主机上传完成后再统一切换流量。
+  - q: Nimbus 部署超时如何处理？
+    a: 默认超时为 300 秒，可以在环境配置里通过 timeout 字段调大；超时的部署不会切换流量，线上版本不受影响。
+---
+
+## 部署时提示 Permission denied 怎么办？
+
+确认部署用户对配置中的 `path` 目录有写权限，然后运行：
+
+```sh
+nimbus doctor --env production
+```
+
+`doctor` 会逐项检查 SSH 连接与目录权限，并指出失败的项。
+
+## 回滚会回滚数据库吗？
+
+不会。回滚只切换文件版本。数据库变更需要在 `on_rollback` [钩子](/nimbus/guides/configuration/#钩子) 里自行处理。
+
+## 支持同时部署到多台服务器吗？
+
+支持。把 `host` 写成数组即可：
+
+```toml
+[env.production]
+host = ["deploy@web-1.example.com", "deploy@web-2.example.com"]
+```
+
+Nimbus 会在所有主机上传完成后再统一切换流量。
+
+## 部署超时如何处理？
+
+默认超时为 300 秒，可以通过 `timeout` 字段调大。超时的部署不会切换流量，线上版本不受影响。

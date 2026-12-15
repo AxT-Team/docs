@@ -1,0 +1,71 @@
+---
+title: 配置文件
+description: nimbus.toml 的结构与全部字段：项目、环境、钩子与凭据。
+keywords: [nimbus.toml, 配置, 环境变量]
+---
+
+Nimbus 从项目根目录的 `nimbus.toml` 读取配置。文件由一个 `[project]` 段和若干 `[env.<名称>]` 段组成。
+
+## 完整示例
+
+```toml title="nimbus.toml"
+[project]
+name = "my-site"
+build = "npm run build"
+output = "dist"
+
+[env.staging]
+host = "deploy@staging.example.com"
+path = "/var/www/my-site"
+
+[env.production]
+host = "deploy@203.0.113.10"
+path = "/var/www/my-site"
+keep = 5
+
+[env.production.hooks]
+before_switch = "./scripts/migrate.sh"
+after_switch = "systemctl reload nginx"
+```
+
+## project
+
+| 字段 | 类型 | 必填 | 说明 |
+| --- | --- | --- | --- |
+| `name` | 字符串 | 是 | 项目名，用于日志与锁文件 |
+| `build` | 字符串 | 否 | 构建命令，省略则跳过构建 |
+| `output` | 字符串 | 是 | 要上传的目录 |
+
+## env
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `host` | 字符串 | — | SSH 目标，格式为 `用户@主机` |
+| `path` | 字符串 | — | 服务器上的部署根目录 |
+| `keep` | 整数 | `3` | 保留的历史版本数 |
+| `timeout` | 整数 | `300` | 单次部署超时（秒） |
+
+## 钩子
+
+钩子在服务器上执行，任一钩子以非零状态退出都会中止部署。
+
+| 钩子 | 时机 |
+| --- | --- |
+| `before_switch` | 文件上传完成、切换流量之前 |
+| `after_switch` | 切换流量之后 |
+| `on_rollback` | 回滚完成之后 |
+
+## 凭据
+
+<Aside type="caution">
+  不要在配置文件里写密码或令牌。
+</Aside>
+
+配置值支持 `${VAR}` 形式的环境变量插值：
+
+```toml
+[env.production]
+host = "${DEPLOY_USER}@${DEPLOY_HOST}"
+```
+
+SSH 认证使用本机的 SSH agent 或 `NIMBUS_SSH_KEY` 环境变量指向的私钥文件。

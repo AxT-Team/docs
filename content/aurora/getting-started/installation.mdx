@@ -1,0 +1,74 @@
+---
+title: 安装
+description: 通过 npm、pnpm、yarn 或 CDN 把 Aurora 组件库引入你的项目。
+keywords: [Aurora 安装, npm, CDN]
+---
+
+## 环境要求
+
+| 依赖 | 最低版本 | 说明 |
+| --- | --- | --- |
+| Node.js | 18.17 | 仅在使用打包工具时需要 |
+| 浏览器 | Chrome 90 / Safari 15 / Firefox 90 | 需要支持 Custom Elements v1 |
+| TypeScript | 5.0 | 可选，库内置类型声明 |
+
+## 使用包管理器
+
+<Tabs syncKey="pkg">
+  <TabItem label="npm">
+    ```sh
+    npm install @aurora-ui/core
+    ```
+  </TabItem>
+  <TabItem label="pnpm">
+    ```sh
+    pnpm add @aurora-ui/core
+    ```
+  </TabItem>
+  <TabItem label="yarn">
+    ```sh
+    yarn add @aurora-ui/core
+    ```
+  </TabItem>
+</Tabs>
+
+然后在应用入口引入样式与需要的组件：
+
+```js title="src/main.js" {2}
+import '@aurora-ui/core/tokens.css';
+import '@aurora-ui/core/button';
+import '@aurora-ui/core/dialog';
+```
+
+<Aside type="tip" title="按需引入">
+  每个组件都是独立入口。只引入用到的组件，打包体积会明显更小。
+</Aside>
+
+## 使用 CDN
+
+不使用打包工具时，可以直接通过 `<script>` 标签引入：
+
+```html title="index.html"
+<link rel="stylesheet" href="https://cdn.example.com/aurora@2/tokens.css" />
+<script type="module" src="https://cdn.example.com/aurora@2/aurora.js"></script>
+```
+
+## 验证安装
+
+<Steps>
+
+1. 在页面中写入一个按钮：
+
+   ```html
+   <au-button variant="primary">你好，Aurora</au-button>
+   ```
+
+2. 打开浏览器，确认按钮带有样式并能通过 <kbd>Tab</kbd> 键聚焦。
+
+3. 在控制台执行 `customElements.get('au-button')`，返回构造函数即表示安装成功。
+
+</Steps>
+
+<Aside type="caution">
+  若组件渲染为无样式的文本，通常是忘记引入 `tokens.css`。
+</Aside>

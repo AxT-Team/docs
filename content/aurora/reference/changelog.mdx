@@ -1,0 +1,22 @@
+---
+title: 更新日志
+description: Aurora 各版本的新增功能、修复与破坏性变更。
+---
+
+## v2.4.0 <Badge text="最新" variant="success" />
+
+- **新增** `au-combobox` 组件（实验性）。
+- **新增** 设计令牌 `--au-space`，统一间距基准。
+- **修复** `au-dialog` 在 iOS Safari 下滚动穿透的问题。
+
+## v2.3.0
+
+- **新增** 所有组件支持 `::part()` 样式穿透。
+- **优化** 按钮加载状态对读屏器播报「加载中」。
+
+## v2.0.0 <Badge text="破坏性变更" variant="danger" />
+
+- 组件前缀由 `aurora-` 改为 `au-`。
+- 移除对不支持 Custom Elements v1 的浏览器的 polyfill。
+
+迁移方法：全局替换标签前缀，并删除 `@aurora-ui/polyfill` 依赖。

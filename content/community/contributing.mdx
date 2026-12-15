@@ -1,0 +1,48 @@
+---
+title: 贡献指南
+description: 在本地运行文档站、修改内容并提交合并请求的完整流程。
+---
+
+## 快速修改
+
+每个页面底部都有「编辑此页」链接，会直接打开 GitHub 上对应的源文件。小改动可以在网页上完成。
+
+## 本地开发
+
+<Steps>
+
+1. 克隆仓库并安装依赖（需要 Node.js 22 或更高版本）：
+
+   ```sh
+   git clone https://github.com/AxT-Team/docs.git
+   cd docs
+   npm install
+   ```
+
+2. 启动开发服务器：
+
+   ```sh
+   npm run dev
+   ```
+
+   打开 `http://localhost:4321`，保存文件后页面会自动刷新。
+
+3. 提交前执行一次完整构建：
+
+   ```sh
+   npm run build
+   ```
+
+   构建会校验所有站内链接，存在失效链接时会失败。
+
+</Steps>
+
+## 提交规范
+
+- 一个合并请求只做一件事。
+- 标题说明改了什么，例如「Nimbus：补充多主机部署说明」。
+- 涉及界面的修改请附截图。
+
+<Aside type="note">
+  写作前请先阅读 [写作规范](/community/writing-guide/)。
+</Aside>
