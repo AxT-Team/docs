@@ -1,0 +1,94 @@
+---
+title: 错误处理
+description: 掌握 UAPI 官方 SDK 的具名错误模型、各语言异常对照表、重试策略与缓存穿透控制。
+keywords: [UAPI 错误处理, ServiceBusyError, UapiError, 429 重试, 缓存穿透]
+---
+
+当 UAPI 接口返回非 2xx HTTP 状态码时，官方 SDK 会解析服务端返回的错误码、错误信息与响应元数据，映射为强类型的具名错误，方便业务代码精确区分参数错误、鉴权失败、资源不存在、限流与服务端故障。
+
+## 常见状态码与错误类型对照
+
+### Python / TypeScript / PHP / C# / C++
+
+| HTTP 状态码 | 错误类型 | 关键属性 |
+| --- | --- | --- |
+| `400` | `InvalidParameterError` / `InvalidParamsError` | `code`、`status`、`details` |
+| `401` / `403` | `UnauthorizedError` | `code`、`status` |
+| `404` | `NotFoundError` / `NoMatchError` | `code`、`status` |
+| `429` | `ServiceBusyError` | `code`、`status`、`meta.retry_after_seconds` |
+| `5xx` | `InternalServerErrorError` / `ApiErrorError` | `code`、`status`、`details` |
+| 其他 `4xx` | `UapiError` | `code`、`status`、`details` |
+
+### Go / Rust / Java / Browser
+
+| 语言 | 400 | 401 / 403 | 404 | 429 | 5xx |
+| --- | --- | --- | --- | --- | --- |
+| Go | `ValidationError` | `AuthenticationError` | `NotFound` | `RateLimitError` | `ServerError` |
+| Rust | `Error::ValidationError` | `Error::AuthenticationError` | `Error::NotFound` | `Error::RateLimitError` | `Error::ServerError` |
+| Java | `UapiException.InvalidParameter` / `InvalidParams` | `UapiException.Unauthorized` | `UapiException.NotFound` / `NoMatch` | `UapiException.ServiceBusy` | `UapiException.InternalServerError` / `ApiError` |
+| Browser | `UapiError` | `UapiError` | `UapiError` | `UapiError` | `UapiError` |
+
+## 捕获与重试策略
+
+<Tabs syncKey="uapi-err-lang">
+  <TabItem label="Python">
+
+```python title="error_handling.py"
+import time
+from uapi import UapiClient
+from uapi.errors import ServiceBusyError, UnauthorizedError, UapiError
+
+client = UapiClient("https://uapis.cn", token="YOUR_API_KEY")
+
+for attempt in range(3):
+    try:
+        data = client.social.get_social_qq_userinfo(qq="10001")
+        break
+    except ServiceBusyError as err:
+        wait = err.meta.retry_after_seconds if err.meta and err.meta.retry_after_seconds else 2 ** attempt
+        time.sleep(wait)
+    except UnauthorizedError:
+        raise  # 401/403 不应重试
+    except UapiError as err:
+        print(f"请求失败 [{err.status}] {err.code}: {err.message}")
+        break
+```
+
+  </TabItem>
+  <TabItem label="TypeScript">
+
+```ts title="error-handling.ts"
+import { UapiClient, ServiceBusyError, UapiError } from 'uapi-sdk-typescript';
+
+const client = new UapiClient('https://uapis.cn', 'YOUR_API_KEY');
+
+try {
+  const data = await client.social.getSocialQqUserinfo({ qq: '10001' });
+  console.log(data);
+} catch (err) {
+  if (err instanceof ServiceBusyError) {
+    const retryAfter = err.meta?.retryAfterSeconds ?? 2;
+    console.warn(`触发限流，建议 ${retryAfter} 秒后重试`);
+  } else if (err instanceof UapiError) {
+    console.error(`[${err.status}] ${err.code}: ${err.message}`);
+  }
+}
+```
+
+  </TabItem>
+</Tabs>
+
+### 重试原则
+
+- **不要重试**：`400`（参数错误）、`401` / `403`（鉴权失败或无权限）、`404`（目标不存在）。
+- **按头退避重试**：`429`（限流）优先遵守 `retry_after_seconds`。
+- **有限指数退避**：`5xx` 或网络超时最多重试 2～3 次，并记录 `request_id` 便于定位问题。
+
+## 缓存穿透（`disable_cache`）
+
+UAPI 服务端对部分 `GET` 接口启用了响应缓存。若业务需要强制拉取最新实时结果，可在客户端初始化或请求选项中开启缓存穿透，SDK 会自动为 `GET` 请求追加 `_t` 时间戳查询参数：
+
+- **Python**：`UapiClient("https://uapis.cn", token="...", disable_cache=True)`
+- **TypeScript / Browser**：`new UapiClient("https://uapis.cn", "...", { disableCache: true })`
+- **Go**：`uapi.NewWithOptions("https://uapis.cn", "...", &uapi.ClientOptions{DisableCache: true})`
+- **CLI**：`uapi call <operation> --disable-cache`

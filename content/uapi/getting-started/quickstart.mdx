@@ -1,0 +1,105 @@
+---
+title: 快速开始
+description: 选择合适的 UAPI 接入方式，获取 API Key 并完成第一次接口调用。
+keywords: [UAPI 快速开始, API Key, SDK 选型, 首次调用]
+---
+
+只需三步即可在你的项目或 AI 工具中接入 UAPI。
+
+<Steps>
+
+1. **选择接入方式**
+
+   | 使用场景 | 推荐方式 | 说明 |
+   | --- | --- | --- |
+   | 后端服务 / 自动化脚本 | [Python](/uapi/sdks/python/) / [TypeScript](/uapi/sdks/typescript/) / [Go](/uapi/sdks/go/) / [Rust](/uapi/sdks/rust/) SDK | 强类型客户端、内置错误映射与元数据解析 |
+   | 纯前端页面 / 无构建脚本 | [Browser SDK](/uapi/sdks/typescript/#浏览器与-cdnuapi-browser-sdk) | 基于原生 `fetch`，支持 npm 与 CDN ESM |
+   | 终端调试 / Shell 工作流 | [命令行工具](/uapi/guides/cli/) | 无需写代码即可搜索接口、传参、上传或下载文件 |
+   | Claude / Cursor / Codex 等 AI 客户端 | [MCP 服务](/uapi/guides/mcp/) 或 [Agent Skills](/uapi/guides/agent-skills/) | 托管 MCP 零配置接入，或按需加载单接口 Skill |
+
+2. **准备 API Key（可选）**
+
+   大部分网络、天气、时间、文本等公开接口无需认证即可直接调用。如需调用付费接口或获得更高额度：
+   - 访问 [uapis.cn 控制台](https://uapis.cn/console) 创建 API Key。
+   - 将密钥保存在环境变量（如 `UAPI_TOKEN`）中，切勿硬编码进仓库或公开前端页面。
+
+3. **发起第一次调用**
+
+   <Tabs syncKey="uapi-quickstart">
+     <TabItem label="Python">
+
+   ```sh
+   pip install uapi-sdk-python
+   ```
+
+   ```python title="quickstart.py"
+   from uapi import UapiClient
+
+   client = UapiClient("https://uapis.cn", token="YOUR_API_KEY")
+   result = client.social.get_social_qq_userinfo(qq="10001")
+   print(result)
+   ```
+
+     </TabItem>
+     <TabItem label="TypeScript">
+
+   ```sh
+   npm i uapi-sdk-typescript
+   ```
+
+   ```ts title="quickstart.ts"
+   import { UapiClient } from 'uapi-sdk-typescript';
+
+   const client = new UapiClient('https://uapis.cn', 'YOUR_API_KEY');
+   const result = await client.social.getSocialQqUserinfo({ qq: '10001' });
+   console.log(result);
+   ```
+
+     </TabItem>
+     <TabItem label="Go">
+
+   ```sh
+   go get github.com/AxT-Team/uapi-sdk-go@latest
+   ```
+
+   ```go title="main.go"
+   package main
+
+   import (
+   	"fmt"
+   	"github.com/AxT-Team/uapi-sdk-go/uapi"
+   )
+
+   func main() {
+   	client := uapi.New("https://uapis.cn", "YOUR_API_KEY")
+   	info, err := client.Social().GetSocialQqUserinfo(map[string]any{"qq": "10001"})
+   	if err != nil {
+   		panic(err)
+   	}
+   	fmt.Println(info)
+   }
+   ```
+
+     </TabItem>
+     <TabItem label="CLI">
+
+   ```sh
+   npx uapi-cli call get-network-myip
+   ```
+
+     </TabItem>
+   </Tabs>
+
+</Steps>
+
+## 如何查找具体接口的方法名
+
+UAPI 所有 SDK 都遵循同一套命名规则：
+
+1. 在 [uapis.cn 接口文档](https://uapis.cn/docs/introduction) 中找到目标接口（或使用 `uapi discover <关键词>` 搜索）。
+2. 接口按标签分组为客户端属性（例如 `social`、`misc`、`network`、`image`、`text`、`game`、`translate`、`search`）。
+3. 方法名与接口的 OpenAPI `operationId` 一一对应（Python / Rust / C++ 为蛇形 `get_social_qq_userinfo`，TypeScript / Java / PHP / C# 为驼峰 `getSocialQqUserinfo`，Go 为大驼峰 `GetSocialQqUserinfo`）。
+
+<Aside type="tip">
+  每个接口文档页面底部的「快速启动」卡片已经自动生成对应语言的可复制代码，可直接粘贴到项目中使用。
+</Aside>

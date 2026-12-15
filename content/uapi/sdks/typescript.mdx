@@ -1,0 +1,80 @@
+---
+title: TypeScript
+description: 使用 uapi-sdk-typescript（Node.js 18+）与 uapi-browser-sdk（浏览器 / CDN ESM）调用 UAPI 接口。
+keywords: [uapi-sdk-typescript, uapi-browser-sdk, TypeScript SDK, CDN, fetch]
+---
+
+UAPI 为 JavaScript / TypeScript 生态提供两个独立的官方包：
+
+- [`uapi-sdk-typescript`](https://github.com/AxT-Team/uapi-sdk-typescript)：面向 **Node.js 18+**，基于 Axios，支持本地文件路径上传。
+- [`uapi-browser-sdk`](https://github.com/AxT-Team/uapi-browser-sdk)：面向 **浏览器与边缘运行时**，零第三方依赖，基于原生 `fetch`，支持 npm 与 CDN ESM 直接加载。
+
+## Node.js（`uapi-sdk-typescript`）
+
+### 安装
+
+```sh
+npm i uapi-sdk-typescript
+```
+
+### 初始化与调用
+
+```ts title="index.ts"
+import { UapiClient } from 'uapi-sdk-typescript';
+
+const client = new UapiClient('https://uapis.cn', process.env.UAPI_TOKEN, {
+  timeout: 15000,       // 默认 15 秒
+  disableCache: false,  // 设为 true 为 GET 请求附加 _t 参数
+});
+
+const user = await client.social.getSocialQqUserinfo({ qq: '10001' });
+console.log(user);
+```
+
+### 文件上传参数
+
+调用图片处理、OCR 等多模态接口时，文件字段支持传入：
+
+- 本地文件路径字符串（Node.js 环境自动读取为流）
+- `Blob`
+- `ArrayBuffer` 或 `ArrayBufferView`（如 `Uint8Array` / `Buffer`）
+
+## 浏览器与 CDN（`uapi-browser-sdk`）
+
+### npm 安装
+
+```sh
+npm i uapi-browser-sdk
+```
+
+```ts title="app.ts"
+import { UapiClient } from 'uapi-browser-sdk';
+
+const client = new UapiClient('https://uapis.cn');
+const info = await client.social.getSocialQqUserinfo({ qq: '10001' });
+console.log(info);
+```
+
+### CDN 直接加载（ES Module）
+
+无需打包工具即可在 HTML 中直接引入（生产环境建议将 `@latest` 固定为具体版本号）：
+
+```html title="index.html"
+<script type="module">
+  import { UapiClient } from 'https://cdn.jsdelivr.net/npm/uapi-browser-sdk@latest/dist/index.js';
+
+  const client = new UapiClient('https://uapis.cn');
+  const data = await client.social.getSocialQqUserinfo({ qq: '10001' });
+  console.log(data);
+</script>
+```
+
+可用 CDN 地址：
+
+- jsDelivr：`https://cdn.jsdelivr.net/npm/uapi-browser-sdk@latest/dist/index.js`
+- UNPKG：`https://unpkg.com/uapi-browser-sdk@latest/dist/index.js?module`
+- esm.run：`https://esm.run/uapi-browser-sdk@latest`
+
+<Aside type="caution">
+  公开网页中的前端代码对所有访问者可见，请勿在浏览器端直接填写付费 API Key。需要鉴权的接口应由你的服务端代理请求并注入 Token。
+</Aside>

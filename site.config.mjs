@@ -28,8 +28,18 @@ export const projects = [
     category: 'DeveloperApplication',
     language: 'Multi-language',
     sidebar: [
-      { label: '开始', items: ['uapi', 'uapi/getting-started/sdks', 'uapi/getting-started/auth-and-errors'] },
-      { label: 'AI 与命令行工具', items: ['uapi/guides/cli', 'uapi/guides/mcp', 'uapi/guides/agent-skills'] },
+      {
+        label: '开始',
+        items: ['uapi', 'uapi/getting-started/quickstart', 'uapi/getting-started/auth', 'uapi/getting-started/errors'],
+      },
+      {
+        label: '官方 SDK',
+        items: ['uapi/sdks/python', 'uapi/sdks/typescript', 'uapi/sdks/go', 'uapi/sdks/rust', 'uapi/sdks/more'],
+      },
+      {
+        label: 'CLI 与 AI 接入',
+        items: ['uapi/guides/cli', 'uapi/guides/mcp', 'uapi/guides/agent-skills'],
+      },
       { label: '参考', items: ['uapi/reference/faq'] },
     ],
   },
@@ -47,10 +57,27 @@ export const projects = [
     category: 'DeveloperApplication',
     language: 'Python',
     sidebar: [
-      { label: '开始', items: ['axtbot', 'axtbot/getting-started/installation', 'axtbot/getting-started/configuration'] },
+      {
+        label: '开始',
+        items: [
+          'axtbot',
+          'axtbot/getting-started/installation',
+          'axtbot/getting-started/webhook',
+          'axtbot/getting-started/configuration',
+        ],
+      },
       {
         label: '插件开发',
-        items: ['axtbot/guides/plugin-development', 'axtbot/guides/messaging-and-sessions', 'axtbot/guides/plugin-store'],
+        items: [
+          'axtbot/guides/plugin-basics',
+          'axtbot/guides/decorators',
+          'axtbot/guides/messaging',
+          'axtbot/guides/sessions',
+        ],
+      },
+      {
+        label: '进阶与生态',
+        items: ['axtbot/guides/advanced', 'axtbot/guides/plugin-store'],
       },
       { label: '参考', items: ['axtbot/reference/faq'] },
     ],
@@ -69,9 +96,27 @@ export const projects = [
     category: 'DeveloperApplication',
     language: 'Go',
     sidebar: [
-      { label: '开始', items: ['acagent', 'acagent/getting-started/deploy-server', 'acagent/getting-started/install-agent'] },
-      { label: '指南', items: ['acagent/guides/configuration', 'acagent/guides/security', 'acagent/guides/plugins'] },
-      { label: '参考', items: ['acagent/reference/architecture-and-protocol', 'acagent/reference/faq'] },
+      {
+        label: '开始',
+        items: [
+          'acagent',
+          'acagent/getting-started/deploy-server',
+          'acagent/getting-started/reverse-proxy',
+          'acagent/getting-started/install-agent',
+        ],
+      },
+      {
+        label: '配置与运维',
+        items: ['acagent/guides/configuration', 'acagent/guides/monitoring', 'acagent/guides/maintenance'],
+      },
+      {
+        label: '安全与插件',
+        items: ['acagent/guides/security', 'acagent/guides/plugins-usage', 'acagent/guides/plugins-dev'],
+      },
+      {
+        label: '参考',
+        items: ['acagent/reference/architecture', 'acagent/reference/protocol', 'acagent/reference/faq'],
+      },
     ],
   },
 ];

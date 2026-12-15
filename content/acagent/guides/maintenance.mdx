@@ -1,0 +1,57 @@
+---
+title: 备份与维护
+description: 管理 ACAgent 的数据保留策略与 SQLite 数据库压缩（VACUUM），执行不停机在线备份与恢复，以及 Server/Agent 升级与 GeoIP 更新。
+keywords: [SQLite 备份, VACUUM, 数据保留, ACAgent 升级, GeoIP]
+---
+
+## 数据保留与数据库维护
+
+`acserver` 每分钟将原始精度指标聚合为 1 分钟粒度数据，并每小时按保留时长自动清理过期记录。
+
+管理员可在面板 **设置 → 数据库** 中执行以下维护操作：
+
+- 查看当前 SQLite 文件体积、可回收空间、每类数据的总行数与最早一条记录时间。
+- 调整各类数据的保留时长（保存后优先生效，覆盖配置文件中的 `retention`；点击「恢复配置文件的值」可随时切回）。
+- 立即触发过期数据清理。
+- 执行数据库压缩（`VACUUM`），把清理后释放的页归还给操作系统磁盘。
+
+<Aside type="note">
+  `VACUUM` 执行期间其他数据库读写会短暂等待，且磁盘需要预留约等于当前数据库大小的空闲空间。
+</Aside>
+
+## 在线备份与恢复
+
+所有持久化状态均位于 `data_dir` 下，包括 `acserver.db`（SQLite WAL 模式）和插件包目录。
+
+### 不停机在线备份
+
+```sh
+sqlite3 /var/lib/acserver/acserver.db ".backup '/backup/acserver-$(date +%F).db'"
+```
+
+也可以在停止 `acserver` 后直接完整复制 `data_dir`。
+
+### 恢复步骤
+
+<Steps>
+
+1. 停止 `acserver` 服务（或停止 Docker 容器）。
+2. 将备份的 `.db` 文件复制回 `data_dir/acserver.db`。
+3. 删除同目录下残留的 `acserver.db-wal` 与 `acserver.db-shm`。
+4. 重新启动 `acserver`。
+
+</Steps>
+
+<Aside type="caution">
+  `acserver.db` 中明文存放了通知渠道凭据（SMTP 密码、Telegram Token 等）与插件密钥，请像保管生产密钥一样妥善加密存放备份文件。
+</Aside>
+
+## 升级
+
+- **Server（Docker）**：执行 `docker pull ghcr.io/axt-team/acserver:latest` 并重新创建容器（沿用原数据卷）。
+- **Server（二进制）**：先备份数据库，替换 `/usr/local/bin/acserver` 后执行 `sudo systemctl restart acserver`；启动时自动完成数据库结构迁移。
+- **Agent**：在受控主机重新执行一键安装命令即可升级，面板不提供远程升级入口。
+
+## 离线 GeoIP 数据库
+
+`acserver` 内置了 [DB-IP](https://db-ip.com) IP to Country Lite 数据库（CC BY 4.0），在本地根据 Agent 连接 IP 查询国家/地区，不会将任何 IP 发给外部接口。维护者可在源码仓库运行 `scripts/update-geoip.sh` 更新内置数据库。

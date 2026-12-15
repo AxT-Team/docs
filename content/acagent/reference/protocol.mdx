@@ -1,0 +1,49 @@
+---
+title: 通信协议
+description: ACAgent 的 WSS + Protobuf 双向通信协议：握手请求头、25 秒心跳保活、全部上行/下行消息类型、seq 幂等去重与 TaskSync 全量同步。
+keywords: [ACAgent 协议, Protobuf, Envelope, WebSocket, TaskSync, seq 去重]
+---
+
+Agent 与 Server 之间通过单条 WebSocket 长连接完成所有双向通信，载荷采用 `proto/acagent.proto` 定义的 Protobuf 二进制 `Envelope` 消息。
+
+## 建连与握手
+
+Agent 主动连接 Server 的 `/agent/ws` 端点，并在 HTTP 升级握手中携带认证与协议版本头：
+
+```text
+wss://<host>/agent/ws
+Authorization: Bearer <agent_token>
+X-ACAgent-Protocol: 1
+```
+
+连接建立后，所有消息均以**二进制 WebSocket 帧**收发。多入口场景下，`selection: auto` 会在建连前测速并优先选择低延迟入口，连接失败时自动切换到备用入口。
+
+## 心跳与断线重连
+
+- Agent 每 **25 秒** 发送一次 `Ping` 消息，Server 回复 `Pong`。
+- 该间隔特意小于常见 CDN（如 Cloudflare 约 100 秒）与反向代理的空闲连接超时。
+- 连续 **3 次** 未收到 `Pong` 响应即判定断线，触发指数退避重连。
+
+## 消息类型
+
+协议层严格收敛了 Server 下行指令集，从协议根源杜绝任意命令执行：
+
+| 方向 | 消息类型 | 用途 |
+| --- | --- | --- |
+| Agent → Server | `Hello` | 建连后上报主机元信息与能力标志 |
+| Agent → Server | `Metrics` | 周期性系统资源指标 |
+| Agent → Server | `ProbeResult` | 可用性探测执行结果 |
+| Agent → Server | `FileResult` | 目录文件统计结果（仅元数据） |
+| Agent → Server | `ProcessReport` | 进程监控上报 |
+| Agent → Server | `PluginReport` | 插件采集的 JSON 上报或失败 stderr |
+| Agent → Server | `Ping` | 心跳保活 |
+| Server → Agent | `Pong` | 心跳应答 |
+| Server → Agent | `TaskSync` | 全量同步探测、文件统计与进程监控任务 |
+| Server → Agent | `ConfigUpdate` | 调整临时上报频率等运行参数 |
+| Server → Agent | `PluginSync` | 下发目标插件清单、下载地址、SHA-256、签名与配置 |
+| Server → Agent | `Error` | 错误提示 |
+
+## 可靠投递与状态同步
+
+- **序列号去重（`seq`）**：每条上行数据携带递增 `seq`；断线重连后 Agent 补传本地缓冲队列中的数据，Server 根据 `seq` 做幂等去重，避免重复入库。
+- **全量任务同步（`TaskSync`）**：Server 不发送易漂移的增量增删指令，而是在建连或配置变更时下发完整任务快照，Agent 直接对齐最新状态。

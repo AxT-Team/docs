@@ -1,0 +1,54 @@
+---
+title: 鉴权与限流
+description: 了解 UAPI 的免 Key 与 Bearer Token 鉴权、Base URL 规范化、ResponseMeta 计费与限流响应头以及配额管理建议。
+keywords: [UAPI 鉴权, Bearer Token, ResponseMeta, 限流, 配额]
+---
+
+UAPI 官方 SDK 在各个语言间采用统一的鉴权头与响应元数据解析逻辑，便于在业务代码中统一追踪请求 ID、积分扣减与限流状态。
+
+## 鉴权方式
+
+### 免 Key 公开接口
+
+多数基础查询类接口（如网络查询、文本转换、天气、热榜等）允许不传 Token 直接调用，此时仅受访客配额与全局限流约束。
+
+### Bearer Token 鉴权
+
+需要更高额度或调用付费接口时，在 [uapis.cn 控制台](https://uapis.cn/console) 创建 API Key 并传给 SDK 的 `token` 参数（或 CLI 的 `UAPI_TOKEN`、MCP 的 `UAPI_MCP_UAPIKEY`）。SDK 会将其自动写入请求头：
+
+```text
+Authorization: Bearer YOUR_API_KEY
+```
+
+<Aside type="caution">
+  请勿在开源仓库、公开前端网页或移动端安装包中硬编码付费 API Key。浏览器端调用需鉴权的接口时，请通过你自己的后端服务中转并注入密钥。
+</Aside>
+
+## Base URL 规范化
+
+初始化客户端时，传入以下任意写法均可正常工作：
+
+- `https://uapis.cn`
+- `https://uapis.cn/`
+- `https://uapis.cn/api/v1`
+
+SDK 内部会自动裁剪末尾多余斜杠并避免拼接重复的 `/api/v1` 前缀。如使用自建反代或网关，只需将 `base_url` 替换为你的网关地址。
+
+## 响应元数据（`ResponseMeta`）
+
+Python、TypeScript、Browser、Go、Rust 等官方 SDK 均会解析每次响应携带的追踪、限流与计费响应头，封装为 `ResponseMeta` 对象（如 Go 的 `client.LastResponseMeta()`，或异常实例上的 `meta` 属性）：
+
+| 类别 | 字段名 | 说明 |
+| --- | --- | --- |
+| 请求追踪 | `request_id` / `requestId` | 服务端生成的请求唯一标识，排查问题时请一并提供 |
+| 限流重试 | `retry_after_seconds` | 触发 `429` 时服务端建议等待的秒数 |
+| 限流策略 | `rate_limit_policies`、`rate_limits` | 当前生效的限流策略列表与窗口剩余额度 |
+| 计费状态 | `debit_status`、`credits_pricing` | 本次请求的计费状态与计价规则 |
+| 积分消耗 | `credits_requested`、`credits_charged` | 预估与实际扣减的积分数量 |
+| 余额与配额 | `balance_remaining_cents`、`quota_remaining_credits`、`visitor_quota_remaining_credits` | 账户余额、API 剩余配额与访客剩余配额 |
+
+## 限流与配额最佳实践
+
+- **读取剩余额度**：在高频批处理任务中，可根据 `ResponseMeta` 中的 `quota_remaining_credits` 或 `rate_limits` 动态调整并发度。
+- **业务侧缓存**：对天气、归属地、历史榜单等变化不频繁的查询，建议在业务侧添加本地内存缓存或 Redis 缓存，显著减少配额消耗。
+- **尊重 `retry_after_seconds`**：收到 `429` 后不要立即循环重试，应等待 `retry_after_seconds`（若缺失则按指数退避等待）。

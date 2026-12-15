@@ -1,10 +1,10 @@
 ---
-title: 安装与运行
-description: 安装 Python 3.11+ 与 uv，克隆 AxTBot v2.2 仓库，配置 .env.local 并通过 axtbot CLI 启动 Webhook 服务。
-keywords: [AxTBot 安装, uv, axtbot run, axtbot init, QQ 机器人 Webhook]
+title: 安装与启动
+description: 安装 Python 3.11+ 与 uv，克隆 AxTBot v2.2 仓库或使用 axtbot init 初始化项目骨架，并通过 axtbot run 启动服务。
+keywords: [AxTBot 安装, uv, axtbot run, axtbot init, Python 3.11]
 ---
 
-AxTBot v2.2 要求 **Python 3.11 及以上版本**，推荐使用 `uv` 管理依赖与虚拟环境。
+AxTBot v2.2 要求 **Python 3.11 及以上版本**，推荐使用 `uv` 管理虚拟环境与依赖。
 
 ## 从源码安装并启动
 
@@ -44,15 +44,15 @@ AxTBot v2.2 要求 **Python 3.11 及以上版本**，推荐使用 `uv` 管理依
    uv sync
    ```
 
-   `pyproject.toml` 注册了命令行入口 `axtbot = "axtbot_cli.__main__:main"`，同步依赖后即可在虚拟环境中直接使用 `axtbot` 命令。
+   `pyproject.toml` 注册了命令行入口 `axtbot = "axtbot_cli.__main__:main"`，同步依赖后即可直接在虚拟环境中使用 `axtbot` 命令。
 
 3. **创建环境配置文件**
-
-   将 `.env.example` 复制为 `.env.local`，填入你在 QQ 开放平台获取的 `AppID` 与 `AppSecret`：
 
    ```sh
    cp .env.example .env.local
    ```
+
+   在 `.env.local` 中填入你在 QQ 开放平台获取的 `AppID` 与 `AppSecret`：
 
    ```dotenv title=".env.local"
    FRAMEWORK_APPID="102833640"
@@ -61,59 +61,51 @@ AxTBot v2.2 要求 **Python 3.11 及以上版本**，推荐使用 `uv` 管理依
    PORT=8000
    ```
 
-4. **启动机器人**
+4. **启动服务**
 
    ```sh
    axtbot run
    ```
 
-   如需临时覆盖监听地址或端口，或仅检查启动配置而不真正拉起服务，可使用 CLI 参数：
+   `axtbot run` 支持以下常用选项：
 
    ```sh
-   # 检查入口文件、环境文件与监听配置（不启动服务）
+   # 检查入口文件、环境文件与监听地址（不实际启动服务）
    axtbot run --dry-run
 
-   # 指定主机与端口
+   # 临时覆盖监听主机与端口
    axtbot run --host 127.0.0.1 --port 8080
    ```
 
 </Steps>
 
-## 使用 `axtbot init` 初始化项目骨架
+## 使用 `axtbot init` 初始化独立项目
 
-如果你希望在独立目录中管理自己的机器人实例，可以运行：
+如果希望在独立目录中维护自己的机器人实例，可运行：
 
 ```sh
 axtbot init
 ```
 
-该命令会在当前目录生成最小项目结构（包含 `bot.py`、`.env.local`、`.gitignore` 与 `plugins/` 目录），已存在的文件默认跳过；传入 `--force` 可强制覆盖。
+该命令会在当前目录生成最小项目骨架，已存在的文件默认跳过；传入 `--force` 可强制覆盖。
 
 <FileTree>
 
 - my-bot/
-  - **bot.py** Uvicorn 启动入口（包含 HTTPS 证书自动发现与热重载逻辑）
+  - **bot.py** Uvicorn 启动入口（内置证书自动发现与重载逻辑）
   - **.env.local** 本地环境变量配置
   - .gitignore
   - plugins/ 本地插件目录
 
 </FileTree>
 
-## 接入 QQ 开放平台 Webhook
+## 验证服务在线
 
-服务启动后，AxTBot 会在以下地址监听 QQ 开放平台的回调请求：
-
-```text
-POST http://<你的服务器地址>:<PORT>/webhook
-```
-
-<Aside type="note">
-  QQ 开放平台要求 Webhook 回调地址为公网可访问的 HTTPS 地址。你可以直接将证书放入项目 `data/certs/` 目录由 `bot.py` 自动加载，或通过 Nginx / Caddy 反向代理将 HTTPS 流量转发到 AxTBot 的本地端口。
-</Aside>
-
-框架启动时会自动响应 QQ 开放平台的回调地址验证事件（`op == 13`），无需额外编写验签代码。可通过心跳接口确认服务在线状态：
+启动后访问内置心跳接口，返回 `200` 即表示框架运行正常：
 
 ```sh
 curl http://127.0.0.1:8000/api/heartbeat
 # {"code": 200, "message": "I'm online!"}
 ```
+
+下一步请继续阅读 [Webhook 接入](/axtbot/getting-started/webhook/) 完成 QQ 开放平台回调配置。

@@ -6,8 +6,8 @@ keywords: [AxTBot, QQ 机器人, FastAPI, Python, Webhook, 插件框架]
 
 [AxTBot](https://github.com/AxT-Team/AxTBot) 是 AxT 社区维护的开源 Python QQ 官方机器人框架（当前版本 `v2.2.0+00036`，AGPL-3.0 协议）。框架基于 FastAPI、Uvicorn 与 Pydantic 构建，以 Webhook 回调方式接入 QQ 开放平台，并通过装饰器与模块化插件系统组织业务逻辑。
 
-<LinkButton href="/axtbot/getting-started/installation/">快速安装与启动</LinkButton>
-<LinkButton href="/axtbot/guides/plugin-development/" variant="secondary">开发第一个插件</LinkButton>
+<LinkButton href="/axtbot/getting-started/installation/">安装与启动</LinkButton>
+<LinkButton href="/axtbot/guides/plugin-basics/" variant="secondary">创建第一个插件</LinkButton>
 
 ## 核心特性
 
@@ -34,11 +34,11 @@ keywords: [AxTBot, QQ 机器人, FastAPI, Python, Webhook, 插件框架]
 | [AxT-Team/axtbot-plugin-example](https://github.com/AxT-Team/axtbot-plugin-example) | 基于 PDM 的官方插件开发与发布模板 |
 | [AxT-Team/AxTBot-PluginStore](https://github.com/AxT-Team/AxTBot-PluginStore) | 官方插件商店索引（`index.json`）与社区插件提交仓库 |
 
-## 下一步
+## 推荐阅读
 
 <CardGrid>
-  <LinkCard title="安装与运行" description="准备 Python 3.11+ 环境，使用 uv 与 axtbot CLI 启动机器人。" href="/axtbot/getting-started/installation/" />
-  <LinkCard title="配置参考" description="查看 FRAMEWORK_* 环境变量、多环境配置、证书与内置 API。" href="/axtbot/getting-started/configuration/" />
-  <LinkCard title="插件开发指南" description="编写 PluginMetadata 元数据、注册事件装饰器与自定义路由。" href="/axtbot/guides/plugin-development/" />
-  <LinkCard title="消息收发与多轮会话" description="掌握 reply/send、富媒体消息与 SessionManager 会话等待。" href="/axtbot/guides/messaging-and-sessions/" />
+  <LinkCard title="安装与启动" description="准备 Python 3.11+ 环境，使用 uv 与 axtbot CLI 启动机器人。" href="/axtbot/getting-started/installation/" />
+  <LinkCard title="Webhook 接入" description="配置 QQ 开放平台回调地址、HTTPS 证书与心跳检测。" href="/axtbot/getting-started/webhook/" />
+  <LinkCard title="事件与装饰器" description="掌握四种事件装饰器、类型注解过滤与同步/异步调度。" href="/axtbot/guides/decorators/" />
+  <LinkCard title="发布与商店" description="基于官方模板打包 PyPI 插件并提交至插件商店。" href="/axtbot/guides/plugin-store/" />
 </CardGrid>

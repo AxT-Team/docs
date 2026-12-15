@@ -1,10 +1,10 @@
 ---
 title: 部署 Server
-description: 通过 Docker、Docker Compose 或二进制 + systemd 部署 acserver，配置反向代理 HTTPS、状态页独立域名与 CDN 接入。
-keywords: [acserver 部署, Docker, systemd, Caddy, Nginx, 状态页域名, CDN]
+description: 通过 Docker、Docker Compose 或二进制 + systemd 部署 acserver，配置环境变量并管理管理员密码。
+keywords: [acserver 部署, Docker, Docker Compose, systemd, acserver passwd]
 ---
 
-`acserver` 是单文件二进制程序，内嵌 Web 管理面板与 SQLite 存储。由于 `acserver` 自身只提供 HTTP，生产环境建议在前方配置反向代理（Caddy / Nginx）或 CDN 提供 HTTPS。
+`acserver` 是内嵌 Web 管理面板与 SQLite 存储的单文件服务端程序。`acserver` 自身只监听 HTTP，生产环境请配合 [反向代理与 CDN](/acagent/getting-started/reverse-proxy/) 提供 HTTPS。
 
 ## 部署方式
 
@@ -18,15 +18,15 @@ docker run -d --name acserver --restart unless-stopped \
   ghcr.io/axt-team/acserver:latest
 ```
 
-首次启动且数据库为空时，`acserver` 会自动创建管理员 `admin` 并将随机密码打印到容器日志：
+首次启动且数据库为空时，`acserver` 会自动创建管理员 `admin`，并将随机密码输出到日志：
 
 ```sh
 docker logs acserver
 ```
 
-- **端口映射**：容器内默认监听 `8080`。仅修改宿主机端口可写 `-p 3100:8080`；如需修改容器内端口，设置 `-e ACSERVER_LISTEN=:3100 -p 3100:3100`。
-- **宿主机目录权限**：容器以 `uid 10001` 运行；如果使用宿主机目录挂载 `/data`，需先执行 `chown -R 10001:10001 <目录>`。
-- **自定义配置**：可只读挂载自定义配置到 `/etc/acserver/config.yaml`（保持 `data_dir: "/data"`）：
+- **修改宿主机端口**：只改 `-p` 左侧即可（如 `-p 3100:8080`）。若需修改容器内监听端口，设置 `-e ACSERVER_LISTEN=:3100 -p 3100:3100`。
+- **宿主机目录挂载权限**：容器以 `uid 10001` 运行；如果把 `/data` 映射到宿主机目录，请先执行 `chown -R 10001:10001 <目录>`。
+- **挂载自定义配置**：保持配置中 `data_dir: "/data"`，以只读方式挂载：
 
 ```sh
 -v /opt/acserver/config.yaml:/etc/acserver/config.yaml:ro
@@ -43,7 +43,7 @@ docker compose up -d
   </TabItem>
   <TabItem label="二进制 + systemd">
 
-从 [GitHub Releases](https://github.com/AxT-Team/ACAgent/releases) 下载对应平台压缩包（如 `acserver_<版本>_linux_amd64.tar.gz`）：
+从 [GitHub Releases](https://github.com/AxT-Team/ACAgent/releases) 下载对应架构压缩包（如 `acserver_<版本>_linux_amd64.tar.gz`）：
 
 ```sh
 tar xzf acserver_*_linux_amd64.tar.gz && cd acserver_*_linux_amd64
@@ -55,14 +55,14 @@ sudo systemctl daemon-reload
 sudo systemctl enable --now acserver
 ```
 
-启动前请修改 `/etc/acserver/config.yaml` 中的 `public_url` 与 `admin.password`（留空则首次启动随机生成并输出到 `journalctl -u acserver`）。随附的 `acserver.service` 使用 `DynamicUser` 与 `StateDirectory=acserver`，数据位于 `/var/lib/acserver`。
+启动前修改 `/etc/acserver/config.yaml` 中的 `public_url` 与 `admin.password`（留空则首次启动随机生成并打印在 `journalctl -u acserver`）。随附单元使用 `DynamicUser` 与 `StateDirectory=acserver`，数据保存在 `/var/lib/acserver`。
 
   </TabItem>
 </Tabs>
 
-## 常用环境变量与重置密码
+## 环境变量覆盖
 
-环境变量优先级高于配置文件，Docker 与二进制部署均适用：
+以下环境变量优先于 `config.yaml`，Docker 与二进制部署均生效：
 
 | 环境变量 | 对应配置项 |
 | --- | --- |
@@ -70,78 +70,17 @@ sudo systemctl enable --now acserver
 | `ACSERVER_DATA_DIR` | `data_dir` |
 | `ACSERVER_PUBLIC_URL` | `public_url` |
 
-忘记管理员密码时可随时重置（重置后该用户的旧登录会话全部失效；用户不存在时会自动创建为管理员）：
+## 重置管理员密码
+
+重建容器不会清空 `acserver-data` 数据卷，因此不会重新生成初始密码。忘记密码时可直接通过命令行重置（重置后该用户的旧会话立即失效；用户不存在时会创建为管理员）：
 
 ```sh
 # Docker
 docker exec acserver acserver passwd admin
 
-# 二进制部署（生成随机密码，或传入至少 8 字符的新密码）
+# 二进制部署（生成随机密码，或指定至少 8 个字符的新密码）
 sudo acserver passwd admin
 sudo acserver passwd admin '新密码'
 ```
 
-## 反向代理与 HTTPS
-
-反向代理必须正确转发以下两个 WebSocket 路径：
-
-- `/agent/ws`：Agent 上报与下行通信连接
-- `/api/ws`：浏览器管理面板实时数据推送
-
-<Tabs syncKey="acagent-proxy">
-  <TabItem label="Caddy">
-
-```caddyfile title="Caddyfile"
-probe.example.com {
-    reverse_proxy 127.0.0.1:8080
-}
-```
-
-  </TabItem>
-  <TabItem label="Nginx">
-
-```nginx title="acserver.conf"
-map $http_upgrade $connection_upgrade {
-    default upgrade;
-    ''      close;
-}
-
-server {
-    listen 443 ssl http2;
-    server_name probe.example.com;
-    # ssl_certificate / ssl_certificate_key ...
-
-    location / {
-        proxy_pass http://127.0.0.1:8080;
-        proxy_http_version 1.1;
-        proxy_set_header Host $host;
-        proxy_set_header Upgrade $http_upgrade;
-        proxy_set_header Connection $connection_upgrade;
-        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-        proxy_set_header X-Forwarded-Proto $scheme;
-        proxy_read_timeout 120s;
-    }
-}
-```
-
-  </TabItem>
-</Tabs>
-
-<Aside type="tip">
-  将反向代理的 IP（如 `127.0.0.1/32`）加入 `config.yaml` 的 `trusted_proxies`，面板才能识别访客与 Agent 的真实 IP 并准确执行登录限速与 GeoIP 地区识别。如果代理改写了 `Host` 头，请把浏览器访问域名加入 `allowed_origins`。
-</Aside>
-
-## 状态页独立域名
-
-Server 根据请求头 `Host` 区分访问的是管理面板还是某个分组的公开状态页：
-
-- 状态页域名必须**直接反代到 `acserver`（如 `http://127.0.0.1:8080`）**，并保留原始 `Host` 头（`proxy_set_header Host $host;`）。
-- **不要**把状态页域名再反代到面板域名，否则 `Host` 会被覆盖，访问时只会看到登录页。
-- 在面板对应分组设置中填写「自定义域名」后，该域名下仅暴露状态页与公开接口，控制台与管理 API 统一返回 `404`。
-
-## 通过 CDN 接入
-
-- 在 CDN 中开启 WebSocket 支持（Cloudflare 默认开启）。
-- Agent 每 25 秒发送一次 `Ping` 心跳，可穿过常见的 CDN 空闲超时（如 Cloudflare 约 100 秒）。
-- 将 CDN 回源 IP 段写入 `trusted_proxies`。
-- 建议同时为 Agent 配置直连与 CDN 两个入口，使用默认的 `selection: auto` 自动测速择优并在故障时自动切换。
+下一步请阅读 [反向代理与 CDN](/acagent/getting-started/reverse-proxy/) 配置 HTTPS 与 WebSocket 转发。

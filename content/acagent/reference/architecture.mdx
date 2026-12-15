@@ -1,0 +1,29 @@
+---
+title: 系统架构
+description: 了解 ACAgent 的双二进制组件划分、数据流向、SQLite WAL 存储与聚合策略以及内置离线 GeoIP 机制。
+keywords: [ACAgent 架构, acserver, acagent, SQLite WAL, GeoIP]
+---
+
+ACAgent 采用极简的「单中心服务端 + 轻量主机端」架构，全部通信由受监控主机主动向服务端发起，受监控主机无需开放任何入站防火墙端口。
+
+```text
+受监控主机 (acagent) ── WSS + Protobuf (/agent/ws) ──▶ 服务端 (acserver)
+                                                          ├─ SQLite (WAL 模式)
+                                                          ├─ 监控调度器与告警引擎
+                                                          ├─ 通知发送器 (Telegram / SMTP / Webhook)
+                                                          └─ 内嵌前端 Web UI & 公开状态页 (/api/ws)
+```
+
+## `acserver` 服务端
+
+`acserver` 将 Web 面板静态资源、HTTP/WebSocket API、监控调度、告警引擎与 SQLite 数据库全部编译进单个 Go 二进制：
+
+- **存储与聚合**：使用单文件 SQLite（启用 WAL 模式）。原始指标每分钟聚合成 1 分钟粒度数据，每小时按 `retention` 配置自动清理过期数据。
+- **监控调度与告警**：内置 HTTP、TCP、Ping、DNS、TLS、Push 六类可用性监控调度器，可在本机或指定 Agent 节点执行；告警引擎持续评估离线、资源阈值、证书到期与深入监控事件，经由 Telegram、SMTP 或带可选 HMAC 签名的 Webhook 发出通知。
+- **离线 GeoIP**：内置 DB-IP IP to Country Lite 数据，在本地根据 Agent 连接 IP 识别国家/地区，不向第三方服务外泄主机 IP。
+
+## `acagent` 主机端
+
+- **低开销采集**：常驻内存低于 20 MB，按 `report.interval`（默认 5 秒）采集系统指标；查看主机详情页时按需临时切换 1 秒高频上报。
+- **本地策略裁决**：探测禁用列表（`probes.deny_cidrs`）、文件统计白名单（`deep.files.allow_paths`）、插件信任列表（`trusted-plugins`）全部存储在受控主机本地，Server 无法覆盖。
+- **断线缓存**：与 Server 断开期间，指标数据暂存在本地内存队列（默认最多 30 分钟 / 4000 条），网络恢复后按序补传。

@@ -1,0 +1,69 @@
+---
+title: 创建插件
+description: 了解 AxTBot v2.2 的插件目录结构、PluginMetadata（__meta__）元数据声明以及本地目录与 PyPI entry-points 双来源加载机制。
+keywords: [AxTBot 插件, PluginMetadata, __meta__, PluginManager, entry-points]
+---
+
+AxTBot v2.2 采用「元数据声明 + 装饰器注册」的插件架构，所有业务逻辑均以独立插件包的形式组织。
+
+## 插件加载机制
+
+框架启动时，`PluginManager` 会依次从两个来源发现并加载插件：
+
+1. **本地插件目录**：扫描 `FRAMEWORK_PLUGINS_DIR`（默认 `plugins/`）下的全部子目录，要求目录内包含 `__init__.py`。
+2. **PyPI 已安装包**：读取 Python `entry-points` 中组名为 `"axtbot.plugins"` 的入口点，适合社区分发和跨项目复用。
+
+任何位于 `FRAMEWORK_DISABLE_PLUGINS` 列表中的插件名都会在加载阶段被跳过。
+
+## 目录结构示例
+
+<FileTree>
+
+- plugins/
+  - hello_plugin/
+    - **__init__.py** 声明 `__meta__` 与装饰器处理器
+    - helpers.py 可选的内部业务模块
+
+</FileTree>
+
+## 声明插件元数据（`__meta__`）
+
+在插件包的 `__init__.py` 中导出 `__meta__`（类型为 `PluginMetadata`）：
+
+```python title="plugins/hello_plugin/__init__.py"
+from app.classes.framework.Metadata import PluginMetadata
+from app.modules.MsgProcesser import on_command
+
+__meta__ = PluginMetadata(
+    name="hello_plugin",
+    version="1.0.0",
+    description="示例问候插件",
+    author="AxT Team",
+    commands=["hello"],
+    priority=10,
+)
+
+@on_command("hello")
+async def handle_hello(event):
+    await event.reply("你好，我是 AxTBot！")
+```
+
+### `PluginMetadata` 字段说明
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `name` | `str` | *必填* | 插件唯一名称 |
+| `version` | `str` | *必填* | 版本号 |
+| `description` | `str` | `""` | 插件简介 |
+| `author` | `str` | `""` | 作者名称 |
+| `dependencies` | `list[str]` | `[]` | 依赖的其他插件名称列表 |
+| `commands` | `list[str]` | `[]` | 插件对外提供的指令列表 |
+| `priority` | `int` | `10` | 加载与调度优先级 |
+| `module_name` | `str` | `""` | 模块路径（由加载器自动填充） |
+| `official` | `bool` | `False` | 是否为官方插件 |
+
+<Aside type="note">
+  如果插件省略了 `__meta__`，`PluginManager` 仍会生成一份兜底元数据并加载该包，但正式插件应始终显式声明 `__meta__`，便于指令列表与禁用控制正常工作。
+</Aside>
+
+下一步请阅读 [事件与装饰器](/axtbot/guides/decorators/) 了解如何精准匹配指令、关键词与按钮互动事件。

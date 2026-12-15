@@ -1,0 +1,93 @@
+---
+title: Java / C# / PHP / C++
+description: 安装与使用 UAPI 的 Java、C# (.NET)、PHP 与 C++ 官方 SDK。
+keywords: [uapi-sdk-java, uapi-sdk-csharp, uapi-sdk-php, uapi-sdk-cpp]
+---
+
+除 Python、TypeScript、Go、Rust 外，UAPI 还提供 Java、C#（.NET）、PHP 与 C++ 四个官方 SDK。
+
+## Java（Java 17+）
+
+仓库：[AxT-Team/uapi-sdk-java](https://github.com/AxT-Team/uapi-sdk-java)，底层基于 OkHttp。目前通过克隆源码并使用 Maven 本地打包引入：
+
+```sh
+git clone https://github.com/AxT-Team/uapi-sdk-java.git
+cd uapi-sdk-java
+mvn -q package
+```
+
+```java title="Demo.java"
+import uapi.Client;
+import java.util.Map;
+
+public class Demo {
+    public static void main(String[] args) throws Exception {
+        var client = new Client("https://uapis.cn", "YOUR_API_KEY");
+        var info = client.social().getSocialQqUserinfo(Map.of("qq", "10001"));
+        System.out.println(info);
+    }
+}
+```
+
+异常类型位于 `UapiException` 命名空间下（如 `UapiException.Unauthorized`、`UapiException.ServiceBusy`、`UapiException.NotFound`）。
+
+## C# / .NET（.NET 7+）
+
+仓库：[AxT-Team/uapi-sdk-csharp](https://github.com/AxT-Team/uapi-sdk-csharp)，底层基于 `HttpClient`。
+
+```sh
+dotnet add package uapi-sdk-csharp
+```
+
+```csharp title="Program.cs"
+using System;
+using System.Collections.Generic;
+using uapi;
+
+var client = new Client("https://uapis.cn", "YOUR_API_KEY");
+var result = await client.Misc.getMiscHotboardAsync(new Dictionary<string, object?>
+{
+    ["type"] = "weibo",
+});
+Console.WriteLine($"Response: {result}");
+```
+
+## PHP（PHP 8.1+）
+
+仓库：[AxT-Team/uapi-sdk-php](https://github.com/AxT-Team/uapi-sdk-php)，底层基于 Guzzle。
+
+```sh
+composer require AxT-Team/uapi-sdk-php
+```
+
+```php title="index.php"
+<?php
+require 'vendor/autoload.php';
+
+$client = new Uapi\Client('https://uapis.cn', 'YOUR_API_KEY');
+$result = $client->social()->getSocialQqUserinfo(['qq' => '10001']);
+var_dump($result);
+```
+
+## C++（C++20）
+
+仓库：[AxT-Team/uapi-sdk-cpp](https://github.com/AxT-Team/uapi-sdk-cpp)，推荐通过 Git 子模块引入项目：
+
+```sh
+git submodule add https://github.com/AxT-Team/uapi-sdk-cpp deps/uapi-cpp
+```
+
+```cpp title="main.cpp"
+#include <uapi/Client.hpp>
+#include <iostream>
+#include <map>
+
+int main() {
+    uapi::Client client("https://uapis.cn", "YOUR_API_KEY");
+    std::map<std::string, std::string> args;
+    args["qq"] = "10001";
+    auto result = client.social().getSocialQqUserinfo(args);
+    std::cout << result << std::endl;
+    return 0;
+}
+```

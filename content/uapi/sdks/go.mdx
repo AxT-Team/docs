@@ -1,0 +1,68 @@
+---
+title: Go
+description: 安装与使用 uapi-sdk-go：基于 fasthttp 的客户端初始化、缓存穿透、LastResponseMeta 响应元数据与具名错误断言。
+keywords: [uapi-sdk-go, Go SDK, fasthttp, LastResponseMeta]
+---
+
+[`uapi-sdk-go`](https://github.com/AxT-Team/uapi-sdk-go) 是 UAPI 官方 Go 客户端，要求 **Go 1.22+**，底层基于高性能 HTTP 库 `fasthttp`。
+
+## 安装
+
+```sh
+go get github.com/AxT-Team/uapi-sdk-go@latest
+```
+
+## 初始化与调用
+
+```go title="main.go"
+package main
+
+import (
+	"fmt"
+	"os"
+
+	"github.com/AxT-Team/uapi-sdk-go/uapi"
+)
+
+func main() {
+	client := uapi.New("https://uapis.cn", os.Getenv("UAPI_TOKEN"))
+
+	info, err := client.Social().GetSocialQqUserinfo(map[string]any{
+		"qq": "10001",
+	})
+	if err != nil {
+		panic(err)
+	}
+	fmt.Println(info)
+}
+```
+
+### 开启缓存穿透
+
+需要默认绕过服务端 `GET` 缓存时，使用 `NewWithOptions`：
+
+```go
+client := uapi.NewWithOptions("https://uapis.cn", os.Getenv("UAPI_TOKEN"), &uapi.ClientOptions{
+	DisableCache: true,
+})
+```
+
+## 读取响应元数据
+
+每次调用完成后，可通过 `client.LastResponseMeta()` 获取最近一次请求的追踪 ID、积分扣减与限流状态：
+
+```go
+if meta := client.LastResponseMeta(); meta != nil {
+	fmt.Printf("request_id=%s remaining_credits=%v\n", meta.RequestID, meta.QuotaRemainingCredits)
+}
+```
+
+## 错误处理
+
+非 2xx 响应会映射为具名错误类型，可使用 `errors.As` 精确处理：
+
+- `ValidationError`（`400`）
+- `AuthenticationError`（`401` / `403`）
+- `NotFound`（`404`）
+- `RateLimitError`（`429`）
+- `ServerError`（`5xx`）

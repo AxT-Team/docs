@@ -4,7 +4,7 @@ description: ACAgent 是轻量、默认安全的自托管服务器探针、可�
 keywords: [ACAgent, 服务器探针, 可用性监控, 状态页, 自托管, Go, SQLite]
 ---
 
-[ACAgent](https://github.com/AxT-Team/ACAgent) 是 AxT 社区开发的轻量级自托管服务器探针、可用性监控与公开状态页系统（当前版本 `v1.0.3`，Apache-2.0 协议）。系统由 `acserver`（服务端，内嵌前端与 SQLite）和 `acagent`（主机端采集程序）两个独立 Go 二进制组成。
+[ACAgent](https://github.com/AxT-Team/ACAgent) 是 AxT 社区开发的轻量级自托管服务器探针、可用性监控与公开状态页系统（当前版本 `v1.0.3`，Apache-2.0 协议）。系统由 `acserver`（服务端，内嵌 Web 面板与 SQLite）和 `acagent`（主机端采集程序）两个独立 Go 二进制组成。
 
 <LinkButton href="/acagent/getting-started/deploy-server/">部署 Server</LinkButton>
 <LinkButton href="/acagent/getting-started/install-agent/" variant="secondary">安装 Agent</LinkButton>
@@ -13,33 +13,31 @@ keywords: [ACAgent, 服务器探针, 可用性监控, 状态页, 自托管, Go, 
 
 <CardGrid>
   <Card title="轻量低占用" icon="rocket">
-    Agent 常驻内存低于 20 MB、平时几乎不占 CPU；Server 单文件内置 Web 面板、SQLite 与离线 GeoIP 库，无需额外数据库。
+    Agent 常驻内存低于 20 MB、平时几乎不占 CPU；Server 单文件内置 Web 面板、SQLite 与离线 GeoIP 库，无需外部数据库。
   </Card>
   <Card title="默认安全" icon="check-circle">
-    Agent 刻意不内置远程终端、命令执行、文件管理或远程自升级功能——即便 Server 被攻破，也无法直接在受监控主机上执行代码。
+    Agent 刻意不包含远程终端、命令执行、文件读写或远程自升级——即使 Server 被完全攻破，也无法直接在受监控主机上执行代码。
   </Card>
   <Card title="协议可靠" icon="server">
     Agent 主动以 WSS + Protobuf 二进制帧连接 Server，支持断线本地缓存补传、多入口测速择优与 CDN 穿透。
   </Card>
   <Card title="可控扩展" icon="puzzle">
-    插件默认关闭，需主机管理员本机按 SHA-256 信任或一次性信任 AxT-Team 官方签名插件；插件页面运行于沙箱 iframe。
+    插件默认关闭，需主机管理员本机按 SHA-256 信任或一次性信任 AxT-Team 官方签名插件；插件页面运行在沙箱 iframe 中。
   </Card>
 </CardGrid>
 
-## 核心功能
+## 支持平台
 
-- **主机资源监控**：CPU、内存/Swap、负载、磁盘与 I/O、网卡流量、TCP 连接数与系统信息；默认 5 秒上报，查看详情页时按需临时切换 1 秒刷新。
-- **深入监控（默认关闭）**：按本地白名单目录统计文件数与大小（只读元数据，不读内容）；可选进程监控、白名单与可疑路径告警。
-- **可用性监控**：支持 HTTP、TCP、Ping、DNS、TLS 证书与 Push（心跳）监控，可由 Server 或指定 Agent 节点执行，内置 24 小时延迟图表与节点对比。
-- **告警与通知**：覆盖主机离线、CPU/内存/磁盘/负载阈值、监控故障与恢复、证书到期、文件限额与可疑进程；支持 Telegram、邮件（SMTP）与 Webhook（支持 HMAC 签名）。
-- **分组与公开状态页**：按分组生成公开状态页，支持自定义主题、自定义 CSS、故障公告与绑定独立域名。
-- **跨平台支持**：Linux（amd64 / arm64 / armv7 / 386）、Windows（amd64 / arm64）、macOS、FreeBSD；Docker 镜像 `ghcr.io/axt-team/acserver` 支持 amd64 / arm64 / arm/v7。
+| 组件 | 平台与架构 |
+| --- | --- |
+| `acserver` Docker 镜像 | `ghcr.io/axt-team/acserver`（`linux/amd64`、`arm64`、`arm/v7`） |
+| `acserver` / `acagent` 二进制 | Linux（`amd64` / `arm64` / `armv7` / `386`）、Windows（`amd64` / `arm64`）、macOS、FreeBSD |
 
-## 下一步
+## 推荐阅读
 
 <CardGrid>
-  <LinkCard title="部署 Server" description="通过 Docker、Compose 或二进制 + systemd 部署 acserver，并配置 Caddy / Nginx 反向代理。" href="/acagent/getting-started/deploy-server/" />
-  <LinkCard title="安装 Agent" description="使用 Linux / Windows 一键脚本或手动安装 acagent。" href="/acagent/getting-started/install-agent/" />
-  <LinkCard title="安全模型" description="了解 ACAgent 的威胁模型、权限隔离与深入监控边界。" href="/acagent/guides/security/" />
-  <LinkCard title="插件使用与开发" description="在主机信任并运行插件，或开发带沙箱页面的自定义插件。" href="/acagent/guides/plugins/" />
+  <LinkCard title="部署 Server" description="用 Docker、Compose 或二进制 + systemd 启动 acserver。" href="/acagent/getting-started/deploy-server/" />
+  <LinkCard title="反向代理与 CDN" description="配置 Caddy / Nginx WebSocket 转发、状态页独立域名与 CDN。" href="/acagent/getting-started/reverse-proxy/" />
+  <LinkCard title="监控与告警" description="了解主机指标、深入监控、可用性探测、通知渠道与公开状态页。" href="/acagent/guides/monitoring/" />
+  <LinkCard title="安全模型" description="查阅威胁模型、无执行面硬边界、systemd 沙箱与状态页隔离。" href="/acagent/guides/security/" />
 </CardGrid>

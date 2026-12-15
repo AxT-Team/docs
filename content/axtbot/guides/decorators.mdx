@@ -1,0 +1,60 @@
+---
+title: 事件与装饰器
+description: 使用 AxTBot v2.2 的四种事件装饰器、参数类型注解事件过滤以及同步/异步执行与超时控制。
+keywords: [on_command, on_message, on_all_message, on_interaction, 事件过滤]
+---
+
+AxTBot 通过 `app.modules.MsgProcesser` 中的四个装饰器把处理函数注册到框架事件总线。
+
+## 四种装饰器
+
+```python
+from app.modules.MsgProcesser import (
+    on_command,
+    on_message,
+    on_all_message,
+    on_interaction,
+)
+```
+
+| 装饰器 | 参数 | 触发条件 |
+| --- | --- | --- |
+| `@on_command(cmd_name)` | `cmd_name: str` | 消息以 `FRAMEWORK_PREFIX`（默认 `/`）+ `cmd_name` 开头 |
+| `@on_message(keyword=None)` | `keyword: str \| None` | 消息文本包含 `keyword`；传 `None` 时匹配全部文本消息 |
+| `@on_all_message()` | 无 | 收到任意消息事件均触发，常用于统计、日志与全局拦截 |
+| `@on_interaction(interaction_type=None)` | `interaction_type: int \| None` | 收到按钮等互动事件时触发；传入整数时仅匹配指定互动类型 |
+
+## 按类型注解过滤事件
+
+装饰器在注册时会通过 `_get_event_annotation` 检查处理函数第一个参数的类型注解。声明具体消息类后，框架只把该类（或其子类）的事件分发给对应函数：
+
+```python title="plugins/hello_plugin/__init__.py"
+from app.classes.qq_adapter.Message import GroupMessage, PrivateMessage
+from app.modules.MsgProcesser import on_command, on_message, on_interaction
+
+# 仅在群聊中响应 /ping
+@on_command("ping")
+async def handle_group_ping(event: GroupMessage):
+    await event.reply("Pong（群聊）")
+
+# 仅在私聊中响应 /whoami
+@on_command("whoami")
+async def handle_private_whoami(event: PrivateMessage):
+    await event.reply("当前为私聊会话")
+
+# 不写类型注解时，同时响应群聊与私聊
+@on_message("帮助")
+async def handle_help(event):
+    await event.reply("发送 /ping 测试连通性")
+
+# 处理按钮回调
+@on_interaction()
+async def handle_button(event):
+    await event.reply("已收到按钮互动")
+```
+
+## 异步、同步与超时机制
+
+- **异步优先**：推荐将处理器编写为 `async def`，配合 `await event.reply(...)` 与异步 HTTP 客户端（如 `httpx.AsyncClient`）。
+- **同步函数兼容**：如果注册了普通 `def` 函数，框架会自动将其提交到内部 `ThreadPoolExecutor`（线程数由 `FRAMEWORK_MAX_WORKERS` 控制）中执行，防止阻塞主事件循环。
+- **超时保护**：单次指令执行受 `FRAMEWORK_COMMAND_TIMEOUT`（默认 `10` 秒）约束；涉及等待用户后续输入的场景请改用 [多轮会话](/axtbot/guides/sessions/)。

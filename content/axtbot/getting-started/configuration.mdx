@@ -1,21 +1,21 @@
 ---
-title: 配置参考
-description: AxTBot v2.2 的 FRAMEWORK_* 环境变量、多环境 .env 加载顺序、HTTPS 证书热重载与内置 HTTP 接口说明。
-keywords: [AxTBot 配置, FrameworkConfig, 环境变量, 证书热重载, heartbeat]
+title: 配置项
+description: AxTBot v2.2 的 FRAMEWORK_* 环境变量、多环境 .env 加载顺序、内置 HTTP 路由与数据/日志目录说明。
+keywords: [AxTBot 配置, FrameworkConfig, 环境变量, 多环境]
 ---
 
-AxTBot 使用 Pydantic 模型 `FrameworkConfig` 管理核心配置，启动时自动从 `.env` 文件读取环境变量。
+AxTBot 通过 Pydantic 模型 `FrameworkConfig` 管理核心配置，启动时自动从 `.env` 文件读取环境变量。
 
 ## 环境文件加载顺序
 
-启动时，配置模块与 `axtbot run` 按以下顺序查找环境文件：
+配置模块与 `axtbot run` 按以下优先级查找环境文件：
 
-1. 若设置了环境变量 `ENVIRONMENT`（例如 `ENVIRONMENT=prod`），优先查找 `.env.<ENVIRONMENT>`（如 `.env.prod`）。
+1. 如果设置了环境变量 `ENVIRONMENT`（例如 `ENVIRONMENT=prod`），优先加载 `.env.<ENVIRONMENT>`（如 `.env.prod`）。
 2. 依次回退查找 `.env.local` → `.env` → `.env.example`。
 
-## 核心配置项（`FrameworkConfig`）
+## `FrameworkConfig` 配置表
 
-所有框架核心配置项均以 `FRAMEWORK_` 为前缀（`HOST` 与 `PORT` 同时兼容无前缀写法）：
+核心配置项统一以 `FRAMEWORK_` 为前缀（`HOST` 与 `PORT` 同时兼容无前缀写法）：
 
 | 环境变量 | 配置字段 | 默认值 | 说明 |
 | --- | --- | --- | --- |
@@ -25,7 +25,7 @@ AxTBot 使用 Pydantic 模型 `FrameworkConfig` 管理核心配置，启动时�
 | `PORT` / `FRAMEWORK_PORT` | `port` | `8000` | Uvicorn 监听端口 |
 | `FRAMEWORK_PLUGINS_DIR` | `plugins_dir` | `plugins` | 本地插件目录路径 |
 | `FRAMEWORK_DISABLE_PLUGINS` | `disable_plugins` | `[]` | 禁用的插件名称列表 |
-| `FRAMEWORK_PREFIX` | `prefix` | `/` | 指令触发前缀 |
+| `FRAMEWORK_PREFIX` | `prefix` | `/` | `@on_command` 指令触发前缀 |
 | `FRAMEWORK_COMMAND_TIMEOUT` | `command_timeout` | `10` | 单个指令处理超时时间（秒） |
 | `FRAMEWORK_MAX_WORKERS` | `max_workers` | `4` | 同步处理器线程池最大工作线程数 |
 | `FRAMEWORK_LOG_LEVEL` | `log_level` | `INFO` | 日志级别（`DEBUG` / `INFO` / `WARNING` / `ERROR`） |
@@ -33,9 +33,9 @@ AxTBot 使用 Pydantic 模型 `FrameworkConfig` 管理核心配置，启动时�
 | `FRAMEWORK_MEDIA_LOCAL_UPLOAD` | `media_local_upload` | `True` | 是否启用本地媒体文件托管上传 |
 | `FRAMEWORK_DEBUG` | `debug` | `False` | 是否开启调试模式 |
 | `FRAMEWORK_RELOAD_ON_CHANGE` | `reload_on_change` | `False` | 文件变动时是否触发 Uvicorn 重载 |
-| `FRAMEWORK_CERT_RELOAD_ENABLED` | — | `false` | 是否开启 HTTPS 证书热重载 API（`/api/certificate/reload`） |
+| `FRAMEWORK_CERT_RELOAD_ENABLED` | — | `false` | 是否允许调用 `/api/certificate/reload` 热重载证书 |
 
-### `.env.local` 示例
+### 完整 `.env.local` 示例
 
 ```dotenv title=".env.local"
 HOST=0.0.0.0
@@ -56,25 +56,17 @@ FRAMEWORK_DEBUG=false
 FRAMEWORK_CERT_RELOAD_ENABLED=false
 ```
 
-## HTTPS 证书自动发现与热重载
-
-`bot.py` 与 `app/service/cert_service.py` 会自动扫描 `data/certs/` 目录下的配对证书文件：
-
-- 自动识别扩展名：证书 `.pem` / `.crt` / `.cer`，私钥 `.key` / `.pem`。
-- 若找到有效配对证书，Uvicorn 自动以 HTTPS 启动；未找到时回退为 HTTP。
-- 当环境变量 `FRAMEWORK_CERT_RELOAD_ENABLED=true` 时，可通过接口触发证书热重载（证书更新后优雅重启服务并重新加载证书）。
-
-## 内置 HTTP 接口
+## 内置 HTTP 路由
 
 | 方法与路径 | 说明 |
 | --- | --- |
-| `POST /webhook` | QQ 开放平台 Webhook 回调入口（含签名验证与事件分发） |
-| `GET /api/heartbeat` | 服务心跳检测，返回 `{"code": 200, "message": "I'm online!"}` |
-| `GET /api/certificate/status` | 查询当前 SSL 证书启用状态与证书文件路径 |
+| `POST /webhook` | QQ 开放平台 Webhook 回调与签名校验入口 |
+| `GET /api/heartbeat` | 心跳检测，返回 `{"code": 200, "message": "I'm online!"}` |
+| `GET /api/certificate/status` | 查询当前 SSL 证书启用状态与路径 |
 | `POST /api/certificate/reload` | 触发证书热重载（需开启 `FRAMEWORK_CERT_RELOAD_ENABLED=true`） |
 
-## 数据与日志目录
+## 目录约定
 
-- **日志目录**：默认位于 `logs/`，按时间与级别输出滚动日志。
-- **数据目录**：`data/` 下存放内置 SQLite 数据库（基于 SQLModel）及可选的 `data/certs/` HTTPS 证书目录。
-- **插件独立配置**：插件可通过 `get_plugin_config("插件名")` 读写独立配置（见 [消息收发与多轮会话](/axtbot/guides/messaging-and-sessions/#插件配置日志与自定义路由)）。
+- `logs/`：滚动日志文件目录，按 `FRAMEWORK_LOG_LEVEL` 输出。
+- `data/`：内置 SQLite 数据库（基于 SQLModel）与可选的 `data/certs/` 证书目录。
+- `plugins/`：本地插件目录；每个插件必须是包含 `__init__.py` 的子目录。

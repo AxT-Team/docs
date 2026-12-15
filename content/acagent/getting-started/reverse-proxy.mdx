@@ -1,0 +1,76 @@
+---
+title: 反向代理与 CDN
+description: 为 acserver 配置 Caddy / Nginx HTTPS 与 WebSocket 反向代理、trusted_proxies 真实 IP 透传、状态页独立域名与 CDN 接入。
+keywords: [Caddy, Nginx, WebSocket, trusted_proxies, 状态页域名, Cloudflare CDN]
+---
+
+`acserver` 仅监听 HTTP，对外暴露前应通过反向代理或 CDN 终结 TLS，并正确转发两个 WebSocket 端点：
+
+- `/agent/ws`：Agent 上报与下行通信连接
+- `/api/ws`：浏览器管理面板实时指标推送
+
+## Caddy 与 Nginx 配置
+
+<Tabs syncKey="acagent-proxy">
+  <TabItem label="Caddy">
+
+```caddyfile title="Caddyfile"
+probe.example.com {
+    reverse_proxy 127.0.0.1:8080
+}
+```
+
+Caddy 会自动申请并续签 TLS 证书，且原生支持 WebSocket 转发。
+
+  </TabItem>
+  <TabItem label="Nginx">
+
+```nginx title="acserver.conf"
+map $http_upgrade $connection_upgrade {
+    default upgrade;
+    ''      close;
+}
+
+server {
+    listen 443 ssl http2;
+    server_name probe.example.com;
+    # ssl_certificate / ssl_certificate_key ...
+
+    location / {
+        proxy_pass http://127.0.0.1:8080;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection $connection_upgrade;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_read_timeout 120s;
+    }
+}
+```
+
+  </TabItem>
+</Tabs>
+
+## 真实 IP 与来源校验
+
+- **`trusted_proxies`**：在 `/etc/acserver/config.yaml` 中添加反向代理地址（如 `127.0.0.1/32`），面板才会信任 `X-Forwarded-For` / `CF-Connecting-IP` / `X-Real-IP`，从而准确记录 Agent/访客真实 IP、执行登录限速以及查询 GeoIP 地区。
+- **`allowed_origins`**：如果代理层改写了 `Host` 头，请把浏览器实际访问的域名加入 `allowed_origins`，避免写接口触发 CSRF 拦截。
+
+## 状态页独立域名
+
+Server 根据请求头 `Host` 区分访问的是管理后台还是某个分组的公开状态页：
+
+- **Nginx**：在 `server_name` 中追加状态页域名（如 `server_name probe.example.com status.example.com;`，并确保证书包含该域名），或新建 `server` 块直接 `proxy_pass http://127.0.0.1:8080` 并保留 `proxy_set_header Host $host;`。
+- **宝塔面板**：在站点「域名管理」中追加状态页域名，或新建站点将目标 URL 指向 `http://127.0.0.1:8080` 且「发送域名」填 `$host`。
+- **切勿二层反代**：不要把状态页域名反代到面板域名，否则第二层代理会改写 `Host`，导致访问状态页时只显示登录页。
+
+随后在面板对应分组设置中填写「自定义域名」。该域名下仅暴露公开状态页与公开接口，控制台与管理 API 统一返回 `404`。
+
+## 通过 CDN 接入
+
+- 确认 CDN 已开启 WebSocket（Cloudflare 默认开启）。
+- Agent 每 25 秒发送一次 `Ping` 心跳，可稳定穿过常见 CDN 空闲连接超时（Cloudflare 约 100 秒）。
+- 把 CDN 回源 IP 段写入 `trusted_proxies`。
+- 建议在 Agent 中同时配置直连入口和 CDN 入口（默认 `selection: auto` 会自动测速择优并在连接失败时顺序回退）。
+- 也可以把面板域名与 Agent 上报域名拆分为两个独立域名，对面板域名单独配置 IP 白名单。

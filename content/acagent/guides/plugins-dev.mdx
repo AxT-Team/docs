@@ -1,0 +1,105 @@
+---
+title: 开发插件
+description: 编写 ACAgent 插件的 plugin.json、config_schema 表单与密钥字段、interval/daemon 采集程序、沙箱插件页面（window.acagent SDK 与官方样式）以及 Ed25519 签名机制。
+keywords: [ACAgent 插件开发, plugin.json, config_schema, window.acagent, plugin-ui.css]
+---
+
+一个 ACAgent 插件就是一个 `.zip` 压缩包，根目录包含 `plugin.json` 以及可选的采集程序（语言不限）与面板 HTML 页面。完整官方示例可参考 [acagent-plugins-store/plugins](https://github.com/AxT-Team/acagent-plugins-store/tree/main/plugins) 中的 `docker-monitor` 与 `openai-monitor`。
+
+```sh
+cd hello
+zip -X ../hello.zip plugin.json run.sh page.html
+sha256sum ../hello.zip   # 该 SHA-256 即为插件 ID
+```
+
+包约束：压缩包最大 64 MB，解包上限 256 MB、最多 2000 个文件；禁止符号链接、绝对路径与 `..`。
+
+## `plugin.json` 清单
+
+```json title="plugin.json"
+{
+  "name": "hello",
+  "title": "示例插件",
+  "version": "1.0.0",
+  "description": "每 30 秒上报自定义指标。",
+  "author": "you",
+  "homepage": "https://example.com/hello",
+  "icon": "hand",
+  "mode": "interval",
+  "interval_s": 30,
+  "timeout_s": 10,
+  "command": {
+    "linux/amd64": ["./hello-linux-amd64"],
+    "linux": ["sh", "run.sh"],
+    "*": ["python3", "run.py"]
+  },
+  "page": "page.html"
+}
+```
+
+| 字段 | 必填 | 说明 |
+| --- | --- | --- |
+| `name` | 是 | 小写字母、数字、连字符（1～40 字符）；同时作为页面路径 `/plugins/<name>` |
+| `version` | 是 | 最长 32 字符 |
+| `command` | 有 `page` 时可选 | argv 数组（不经 shell），按 `os/arch` → `os` → `*` 匹配平台 |
+| `mode` | 否 | `interval`（默认）或 `daemon` |
+| `interval_s` / `timeout_s` | 否 | 运行间隔（5～86400s，默认 60）与单次超时（1～600s，默认 30） |
+| `page` | 否 | 包内 HTML 文件（最大 2 MB）；仅有 `page` 时为纯页面插件，不下发到主机 |
+| `config_schema` | 否 | 配置表单声明，支持 `string` / `text` / `secret` / `number` / `integer` / `boolean` / `select` / `string_list` / `list` |
+| `icon` | 否 | [Lucide](https://lucide.dev/icons) 图标名（如 `container`、`bot`） |
+
+### 密钥字段（`secret`）
+
+在 `config_schema` 中声明 `"type": "secret"` 后：
+
+- 面板接口回显时自动替换为掩码 `********@<路径>`，防止明文泄漏。
+- 下发给 Agent 的配置文件包含真实值，插件无需再从主机环境变量手工读取 API Key。
+- 推送给沙箱插件页面的 `acagent:data` 会彻底删除所有 `secret` 字段。
+
+## 采集程序运行约定
+
+- **`interval` 模式**：每个周期运行一次，stdout 输出**一个完整 JSON 文档**，退出码 `0`。
+- **`daemon` 模式**：常驻运行，stdout **每行输出一个 JSON 文档**（最多每秒转发一条），意外退出自动重启。
+- 单条上报上限 256 KB；非 0 退出、超时或非法 JSON 会附带 stderr 最后 1 KB 上报为失败。
+
+运行时注入的环境变量：
+
+| 变量 | 说明 |
+| --- | --- |
+| `ACAGENT_PLUGIN_ID` | 插件包完整 SHA-256 |
+| `ACAGENT_PLUGIN_NAME` / `ACAGENT_PLUGIN_VERSION` | 清单中的名称与版本 |
+| `ACAGENT_PLUGIN_DIR` | 解包目录（每次启动重解，勿写入） |
+| `ACAGENT_PLUGIN_DATA` | 按插件名隔离的可写持久化目录（升级保留） |
+| `ACAGENT_PLUGIN_CONFIG` | 面板配置 JSON 文件路径（仅 Agent 用户可读，最大 16 KB） |
+
+<Aside type="caution">
+  `ACAGENT_PLUGIN_CONFIG` 来自 Server，切勿将其中的值直接拼入命令行或任意路径执行，以免破坏 Agent 无执行面的安全模型。
+</Aside>
+
+## 沙箱插件页面与 `window.acagent`
+
+声明 `page` 后，页面运行在面板的沙箱 `iframe` 中（无登录 Cookie、不可用 `localStorage`、不可调用写接口）。引入 `/api/public/plugin-sdk.js` 与可选的 `/api/public/plugin-ui.css` 即可自动同步明暗主题并读取监控数据：
+
+```html title="page.html"
+<link rel="stylesheet" href="/api/public/plugin-ui.css">
+<script src="/api/public/plugin-sdk.js"></script>
+<script>
+  acagent.onData((msg) => {
+    // msg.theme: "dark" | "light"
+    // msg.plugin: { id, name, title, version, config }
+    // msg.hosts: [{ agent_id, agent_name, online, state, report }]
+    render(msg);
+  });
+
+  async function loadHosts() {
+    const hosts = await acagent.get("/api/agents");
+    console.log(hosts);
+  }
+</script>
+```
+
+`acagent.get(path)` 仅允许只读 `GET`（主机、指标、监控、告警、文件、进程、分组、状态页与本插件上报记录），禁止读取通知渠道、API Key、用户或其他插件，同时最多 16 个并发请求。
+
+## 官方签名（Ed25519）
+
+官方插件仓库 CI 使用 Ed25519 对 `acagent-plugin-v1:<zip_sha256>` 签名并写入索引 `signature` 字段，由内置在 `acserver` 与 `acagent` 中的 AxT-Team 公钥校验；第三方插件无需也无法伪造官方签名，按普通 ZIP 与 SHA-256 发布即可。

@@ -1,0 +1,84 @@
+---
+title: 使用插件
+description: 在 ACAgent 主机开启插件功能、通过官方插件商店安装与下发、按 SHA-256 或官方签名在本机信任插件，以及按需放宽 systemd 权限。
+keywords: [ACAgent 插件, acagent plugin trust, acagent-plugins-store, docker.sock]
+---
+
+ACAgent 插件用于按需扩展主机采集能力（如 Docker 容器、API 额度、磁盘 SMART 等），或仅提供基于面板已有数据的分析页面。`plugins.enabled` 默认关闭，不开启时零额外开销。
+
+<Aside type="caution">
+  被信任的插件以 Agent 服务的系统权限作为子进程运行，没有额外容器沙箱。请仅信任你审阅过或信得过的插件。
+</Aside>
+
+## 启用与信任流程
+
+<Steps>
+
+1. **在受控主机开启插件**
+
+   安装时在脚本传入 `--plugins`（Linux）/ `-Plugins`（Windows），或在 `/etc/acagent/config.yaml` 中写入并重启 Agent：
+
+   ```yaml title="/etc/acagent/config.yaml"
+   plugins:
+     enabled: true
+   ```
+
+   可选配置项：
+
+   | 配置项 | 默认值 | 说明 |
+   | --- | --- | --- |
+   | `enabled` | `false` | 是否接受 Server 下发的插件 |
+   | `dir` | `/var/lib/acagent/plugins` | 插件包、解包目录与持久化数据目录 |
+   | `trust_file` | `/etc/acagent/trusted-plugins` | 信任记录文件（应归 root 所有、Agent 不可写） |
+   | `max_plugins` | `20` | 单台主机最多接受的插件数量 |
+   | `max_package_mb` | `64` | 单个插件包大小上限（MB） |
+
+2. **在面板安装并下发**
+
+   在管理面板进入 **插件商店**，从插件仓库安装或上传 `.zip` 包；在 **已安装** 列表选择下发范围（不下发 / 指定主机 / 全部主机）并填写配置表单。
+
+   官方插件仓库：[AxT-Team/acagent-plugins-store](https://github.com/AxT-Team/acagent-plugins-store)（已收录 `docker-monitor`、`openai-monitor` 等官方插件）：
+
+   - GitHub Raw 索引：`https://raw.githubusercontent.com/AxT-Team/acagent-plugins-store/main/index.json`
+   - jsDelivr 镜像索引：`https://cdn.jsdelivr.net/gh/AxT-Team/acagent-plugins-store@main/index.json`
+
+3. **在主机本机信任插件**
+
+   面板只能下发插件包，实际运行必须由主机管理员在本机确认（以本机打印的清单与命令为准）：
+
+   ```sh
+   # 查看已下载的插件包、签名与信任状态
+   sudo acagent plugin list
+
+   # 按包 SHA-256 逐个信任第三方插件（支持前 12 位以上前缀）
+   sudo acagent plugin trust <sha256>
+
+   # 或一次性信任所有带有效 AxT-Team 官方签名的插件（含后续更新）
+   sudo acagent plugin trust --official
+   ```
+
+   确认信任后，Agent 会在 15 秒内自动启动插件，无需重启服务。
+
+</Steps>
+
+## `acagent plugin` 命令速查
+
+| 命令 | 作用 |
+| --- | --- |
+| `acagent plugin list` | 列出已下载的插件包、官方签名与信任状态 |
+| `acagent plugin info <id>` | 查看插件清单、启动命令与文件列表 |
+| `acagent plugin trust [-y] <id>` | 信任指定包（ID 可简写为前 12 位以上） |
+| `acagent plugin trust [-y] <file.zip>` | 预先信任本地 zip 包（下发前即可执行） |
+| `acagent plugin trust [-y] --official` | 信任所有带有效 AxT-Team 官方签名的包 |
+| `acagent plugin untrust <id>` | 撤销单个插件信任，15 秒内停止运行 |
+| `acagent plugin untrust --official` | 撤销官方一次性信任 |
+
+配置文件不在默认路径时可追加 `-config /path/config.yaml`。
+
+## 按需放宽权限
+
+插件继承 `acagent.service` 的全部 systemd 限制（动态非 root 用户、只读文件系统、`MemoryDenyWriteExecute=yes`、`MemoryMax=128M`）：
+
+- **访问 `docker.sock`**：重新运行 `install.sh` 追加 `--docker`，或通过 `sudo systemctl edit acagent` 添加 `SupplementaryGroups=docker`（注意 `docker` 组等效于宿主机 root 权限）。
+- **运行 Node / Java 等 JIT 运行时**：在 systemd drop-in 中设置 `MemoryDenyWriteExecute=no` 并调大 `MemoryMax`。
+- **读写指定目录**：按需添加 `ReadWritePaths=`。

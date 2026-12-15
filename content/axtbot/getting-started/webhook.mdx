@@ -1,0 +1,62 @@
+---
+title: Webhook 接入
+description: 将 AxTBot 的 /webhook 回调端点接入 QQ 开放平台，配置 HTTPS 证书自动发现、反向代理转发与证书热重载。
+keywords: [AxTBot Webhook, QQ 开放平台, HTTPS 证书, 反向代理, 回调验证]
+---
+
+AxTBot v2.2 采用 QQ 开放平台官方 Webhook 模式接收事件推送，默认监听路径为 `POST /webhook`。
+
+## 回调端点与自动验签
+
+- **回调路径**：`POST https://<你的域名>/webhook`（直接访问 `GET /webhook` 会返回 `405` JSON 提示）。
+- **地址校验**：在 QQ 开放平台后台保存回调地址时，平台会发送 `op == 13` 的验证请求。AxTBot 内置 Ed25519 签名验证与应答逻辑，只要 `FRAMEWORK_BOT_SECRET` 配置正确即可自动通过校验，无需额外代码。
+
+## 提供 HTTPS 的两种方式
+
+QQ 开放平台要求回调地址必须为公网可访问的 HTTPS。可根据部署环境选择以下任一方式：
+
+### 方式一：框架内置证书加载
+
+`bot.py` 与 `app/service/cert_service.py` 在启动时会自动扫描 `data/certs/` 目录：
+
+- 自动识别配对证书：证书文件 `.pem` / `.crt` / `.cer`，私钥文件 `.key` / `.pem`。
+- 检测到有效配对证书时，Uvicorn 直接以 HTTPS 监听；未检测到时回退为 HTTP。
+
+<FileTree>
+
+- data/
+  - certs/
+    - **fullchain.pem** SSL 证书
+    - **privkey.key** 私钥文件
+
+</FileTree>
+
+当需要不停机或自动化续签证书时，在 `.env.local` 中开启 `FRAMEWORK_CERT_RELOAD_ENABLED=true`，更新文件后调用热重载接口即可：
+
+```sh
+# 查询当前证书状态与路径
+curl https://<你的域名>/api/certificate/status
+
+# 触发证书热重载
+curl -X POST https://<你的域名>/api/certificate/reload
+```
+
+### 方式二：Nginx / Caddy 反向代理（推荐）
+
+如果宿主机已有反向代理或由 CDN 终结 TLS，让 AxTBot 监听本机端口（如 `127.0.0.1:8000`），由代理转发到 `/webhook` 即可：
+
+```caddyfile title="Caddyfile"
+bot.example.com {
+    reverse_proxy 127.0.0.1:8000
+}
+```
+
+<Aside type="tip">
+  反向代理方式无需开启 `FRAMEWORK_CERT_RELOAD_ENABLED`，证书续签完全由 Caddy 或 Certbot 自动管理，也便于在同一台服务器托管多个服务。
+</Aside>
+
+## 排查清单
+
+- **开放平台提示回调验证失败**：核对 `.env.local` 中的 `FRAMEWORK_BOT_SECRET` 是否与开放平台后台一致，且无多余空格。
+- **收不到任何消息事件**：确认防火墙已放行 HTTPS 端口，并在 QQ 开放平台后台勾选了对应的群聊/私聊/互动事件订阅。
+- **确认进程存活**：使用 `GET /api/heartbeat` 接入外部探针（例如 [ACAgent](/acagent/) 的 HTTP 监控）。

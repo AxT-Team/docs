@@ -1,0 +1,93 @@
+---
+title: Python
+description: 安装与使用 uapi-sdk-python：客户端初始化、超时与缓存穿透配置、模块化调用、异常处理与环境排查。
+keywords: [uapi-sdk-python, Python SDK, httpx, UapiClient]
+---
+
+[`uapi-sdk-python`](https://github.com/AxT-Team/uapi-sdk-python) 是 UAPI 官方 Python 客户端，要求 **Python 3.9+**，底层基于 `httpx`。
+
+## 安装
+
+```sh
+pip install uapi-sdk-python
+```
+
+建议使用与运行代码相同的 Python 解释器安装，避免系统 Python 与虚拟环境不一致导致 `ModuleNotFoundError`：
+
+```sh
+python -m pip install uapi-sdk-python
+```
+
+## 初始化客户端
+
+```python title="client.py"
+import os
+from uapi import UapiClient
+
+client = UapiClient(
+    base_url="https://uapis.cn",
+    token=os.environ.get("UAPI_TOKEN"),  # 调用免费接口可省略
+    timeout=15.0,                        # 默认超时 15 秒
+    disable_cache=False,                 # 设为 True 自动为 GET 附加 _t 穿透缓存
+)
+```
+
+| 参数 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `base_url` | `str` | *必填* | 网关地址（`https://uapis.cn`，自动规范化尾部斜杠与 `/api/v1`） |
+| `token` | `str \| None` | `None` | API Key，自动写入 `Authorization: Bearer` |
+| `timeout` | `float` | `15.0` | 单次请求超时时间（秒） |
+| `disable_cache` | `bool` | `False` | 是否默认开启服务端缓存穿透 |
+
+## 调用接口
+
+客户端按业务标签组织子模块（如 `social`、`misc`、`network`、`image`、`text`、`game`、`translate`、`search`），方法名对应接口的 `operationId`：
+
+```python title="example.py"
+from uapi import UapiClient
+
+client = UapiClient("https://uapis.cn", token="YOUR_API_KEY")
+
+# 查询 QQ 用户信息
+qq_info = client.social.get_social_qq_userinfo(qq="10001")
+print(qq_info)
+
+# 查询热榜
+hotboard = client.misc.get_misc_hotboard(type="weibo")
+print(hotboard)
+```
+
+每个具体接口的字段与返回值请在 [uapis.cn 接口文档](https://uapis.cn/docs/introduction) 查看，或在本地阅读 `uapi/internal/` 下生成的模型定义。
+
+## 异常处理
+
+```python title="errors.py"
+from uapi import UapiClient
+from uapi.errors import (
+    InvalidParameterError,
+    NotFoundError,
+    ServiceBusyError,
+    UnauthorizedError,
+    UapiError,
+)
+
+client = UapiClient("https://uapis.cn", token="YOUR_API_KEY")
+
+try:
+    res = client.social.get_social_qq_userinfo(qq="10001")
+except InvalidParameterError as e:
+    print("参数错误:", e.details)
+except UnauthorizedError:
+    print("Token 无效或权限不足")
+except NotFoundError:
+    print("目标不存在")
+except ServiceBusyError as e:
+    print("触发限流，等待秒数:", e.meta.retry_after_seconds if e.meta else None)
+except UapiError as e:
+    print(f"其他错误 [{e.status}] {e.code}: {e.message}")
+```
+
+## 常见排查
+
+- **IDE 提示找不到 `uapi`**：确认 IDE 选中的解释器路径与执行 `pip install uapi-sdk-python` 的虚拟环境一致。
+- **频繁查询同一目标**：可结合 `functools.lru_cache` 或 Redis 做业务侧缓存，避免消耗多余配额。

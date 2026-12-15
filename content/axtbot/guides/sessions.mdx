@@ -1,0 +1,56 @@
+---
+title: 多轮会话
+description: 使用 SessionManager 在 AxTBot v2.2 插件中实现多轮交互、超时取消与会话清理。
+keywords: [SessionManager, 多轮会话, wait_for_message, TimeoutError]
+---
+
+当指令需要用户连续回复多条消息（如填写表单、确认危险操作、分步提问）时，可以使用 `app.classes.framework.Session` 提供的 `SessionManager` 管理会话状态。
+
+## 核心方法
+
+| 方法 | 说明 |
+| --- | --- |
+| `SessionManager.create(session_id, timeout=60)` | 创建并登记一个会话，返回 `Session` 实例；默认 60 秒超时 |
+| `SessionManager.get(session_id)` | 查询当前是否已有进行中的会话 |
+| `SessionManager.remove(session_id)` | 移除并释放会话 |
+| `await session.wait_for_message()` | 异步等待下一条匹配该会话的消息；超时抛出 `TimeoutError` |
+
+## 完整示例
+
+```python title="plugins/register_plugin/__init__.py"
+from app.classes.framework.Metadata import PluginMetadata
+from app.classes.framework.Session import SessionManager
+from app.modules.MsgProcesser import on_command
+
+__meta__ = PluginMetadata(
+    name="register_plugin",
+    version="1.0.0",
+    description="演示多轮会话输入",
+    author="AxT Team",
+    commands=["register"],
+)
+
+@on_command("register")
+async def handle_register(event):
+    session_id = f"{event.group_openid}:{event.user_id}"
+
+    if SessionManager.get(session_id):
+        await event.reply("你已有一个进行中的会话，请先完成输入。")
+        return
+
+    session = SessionManager.create(session_id, timeout=60)
+    await event.reply("请在 60 秒内发送你的昵称：")
+
+    try:
+        next_msg = await session.wait_for_message()
+        await next_msg.reply(f"已记录昵称：{next_msg.content}")
+    except TimeoutError:
+        await event.reply("输入超时，已自动取消。")
+    finally:
+        SessionManager.remove(session_id)
+```
+
+## 实践建议
+
+- **合理设计 `session_id`**：群聊场景建议组合「群标识 + 用户标识」（避免同一群内不同成员互相串话），私聊场景使用用户标识即可。
+- **始终在 `finally` 中清理**：无论是正常结束、超时还是发生异常，都应调用 `SessionManager.remove(session_id)`，防止会话残留阻塞后续指令。

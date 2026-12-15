@@ -1,0 +1,52 @@
+---
+title: 配置、日志与路由
+description: 在 AxTBot v2.2 插件中使用 get_plugin_config 管理插件配置、使用框架 logger 记录日志，以及通过 register_plugin_router 挂载自定义 FastAPI 路由。
+keywords: [get_plugin_config, logger, register_plugin_router, FastAPI, SQLModel]
+---
+
+除消息收发外，AxTBot 还为插件内置了配置隔离、统一日志与 HTTP 路由扩展能力。
+
+## 插件独立配置（`get_plugin_config`）
+
+通过 `app.modules.Config.get_plugin_config` 可按插件名称读写独立配置，避免直接污染框架核心 `.env` 文件：
+
+```python title="config_usage.py"
+from app.modules.Config import get_plugin_config
+
+cfg = get_plugin_config("hello_plugin")
+```
+
+## 统一日志（`logger`）
+
+从 `app.modules.Logger` 导入框架日志器，所有日志会自动遵循 `.env.local` 中的 `FRAMEWORK_LOG_LEVEL` 与 `FRAMEWORK_LOG_DIR` 轮转策略：
+
+```python title="logger_usage.py"
+from app.modules.Logger import logger
+
+logger.info("hello_plugin 初始化完成")
+logger.warning("外部接口响应缓慢")
+logger.error("调用上游接口失败")
+```
+
+## 自定义 FastAPI 路由（`register_plugin_router`）
+
+插件可以通过 `app.router.register_plugin_router` 将自己的 FastAPI `APIRouter` 挂载到 AxTBot 主服务中，适合提供外部 Webhook 回调、状态页接口或简单管理 API：
+
+```python title="custom_router.py"
+from fastapi import APIRouter
+from app.router import register_plugin_router
+
+router = APIRouter(prefix="/hello", tags=["hello_plugin"])
+
+@router.get("/ping")
+async def plugin_ping():
+    return {"ok": True, "plugin": "hello_plugin"}
+
+register_plugin_router(router)
+```
+
+服务启动后即可直接访问 `GET http://<HOST>:<PORT>/hello/ping`。
+
+<Aside type="caution">
+  自定义路由与框架主服务共用同一个 Uvicorn 进程与端口。如果插件路由对外暴露敏感操作，请自行做好 Token 鉴权，避免直接裸露到公网。
+</Aside>

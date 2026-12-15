@@ -1,0 +1,44 @@
+---
+title: Rust
+description: 安装与使用 uapi-sdk-rust：Client 初始化、环境变量加载、Builder 定制、TLS 特性选择与强类型 models。
+keywords: [uapi-sdk-rust, Rust SDK, Tokio, reqwest, rustls]
+---
+
+[`uapi-sdk-rust`](https://github.com/AxT-Team/uapi-sdk-rust) 是 UAPI 官方异步 Rust 客户端，要求 **Rust 1.75+**，基于 Tokio 与 `reqwest` 构建，采用 MIT / Apache-2.0 双许可。
+
+## 安装
+
+```sh
+cargo add uapi-sdk-rust
+```
+
+默认使用纯 Rust 的 `rustls-tls`；如需使用系统原生 TLS，可在 `Cargo.toml` 中切换 feature：
+
+```toml title="Cargo.toml"
+[dependencies]
+uapi-sdk-rust = { version = "0.1", default-features = false, features = ["native-tls"] }
+```
+
+## 初始化与调用
+
+```rust title="src/main.rs"
+use uapi_sdk_rust::{Client, Result};
+
+#[tokio::main]
+async fn main() -> Result<()> {
+    let client = Client::new("YOUR_API_KEY");
+    let result = client.social().get_social_qq_userinfo("10001").await?;
+    println!("{result:?}");
+    Ok(())
+}
+```
+
+### 从环境变量或 Builder 初始化
+
+- **`Client::from_env()`**：自动读取环境变量 `UAPI_TOKEN` 以及可选的 `UAPI_BASE_URL`。
+- **`Client::builder()`**：允许自定义超时、代理、默认请求头或注入自定义的 `reqwest::Client`。
+
+## 强类型模型与错误枚举
+
+- 所有由 OpenAPI 生成的请求/响应结构体均在 `uapi_sdk_rust::models` 模块导出，默认派生 `Serialize` 与 `Deserialize`。
+- 错误统一返回 `uapi_sdk_rust::Error` 枚举，包含 `ValidationError`、`AuthenticationError`、`NotFound`、`RateLimitError`、`ServerError` 等变体，便于通过 `match` 精细分支处理。

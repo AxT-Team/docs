@@ -1,0 +1,50 @@
+---
+title: 消息与富媒体
+description: 使用 AxTBot v2.2 的 reply() 与 send() 发送纯文本、引用回复、艾特、图片媒体、Markdown 卡片与互动按钮。
+keywords: [AxTBot reply, send, upload_image, Markdown, Keyboard]
+---
+
+所有消息事件对象（基类 `Message` 以及 `GroupMessage`、`PrivateMessage` 等 QQ 适配器消息类）均提供统一的异步发送接口。
+
+## 回复与主动发送
+
+- **`await event.reply(...)`**：关联当前收到的消息 ID 进行被动回复（受 QQ 官方被动回复时效保护，不消耗主动推送配额）。
+- **`await event.send(...)`**：向当前群聊或私聊会话主动发送消息。
+
+```python title="basic_reply.py"
+# 纯文本被动回复
+await event.reply("已收到指令")
+
+# 引用原消息并艾特发送者
+await event.reply("请检查输入参数", quote=True, at_user=True)
+
+# 主动推送
+await event.send("定时任务已完成")
+```
+
+## 图片与本地媒体上传
+
+发送图片或富媒体前，先调用 `upload_image()` 上传媒体并获取媒体句柄，再通过 `media` 参数发送：
+
+```python title="media_reply.py"
+media = await event.upload_image(url="https://example.com/demo.png")
+await event.reply("图片已生成", media=media)
+```
+
+在 `.env.local` 中保持 `FRAMEWORK_MEDIA_LOCAL_UPLOAD=true` 时，框架还支持本地文件托管上传，便于发送运行时动态生成的图片或文件。
+
+## Markdown 与按钮键盘
+
+对于拥有对应权限的 QQ 官方机器人，可在 `reply()` / `send()` 中传入 `markdown` 对象与 `keyboard` 按钮定义，并通过 `@on_interaction()` 接收用户的点击回调：
+
+```python title="interaction_example.py"
+from app.modules.MsgProcesser import on_interaction
+
+@on_interaction()
+async def on_button_click(event):
+    await event.reply("按钮已确认")
+```
+
+<Aside type="caution">
+  QQ 开放平台对自定义 Markdown、模板 Markdown、按钮键盘与主动推送频率均有严格权限分级。若发送被拒，请先在 `logs/` 日志中查看平台返回的错误码，再核对开放平台后台权限。
+</Aside>
