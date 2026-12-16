@@ -1,60 +1,44 @@
 'use client';
-import { useEffect, useState } from 'react';
-import { Monitor, Moon, Sun } from 'lucide-react';
+import { Moon, Sun } from 'lucide-react';
 
-type Mode = 'auto' | 'light' | 'dark';
-const modes = [
-  { id: 'auto', label: '跟随系统', Icon: Monitor },
-  { id: 'light', label: '浅色', Icon: Sun },
-  { id: 'dark', label: '深色', Icon: Moon },
-] as const;
+/** 在 <head> 内联执行，首屏绘制前确定主题，避免闪烁。没有手动选择时跟随系统。 */
+export const themeScript = `(function(){var r=document.documentElement;try{var m=localStorage.getItem('theme');if(m!=='light'&&m!=='dark')m=matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';r.dataset.theme=m}catch(e){}try{var n=navigator,c=n.connection;if(n.deviceMemory<4||n.hardwareConcurrency<=2||(c&&c.saveData))r.dataset.lite=''}catch(e){}try{matchMedia('(prefers-color-scheme: light)').addEventListener('change',function(e){if(!localStorage.getItem('theme'))r.dataset.theme=e.matches?'light':'dark'})}catch(e){}})()`;
 
-/** 在 <head> 内联执行，首屏绘制前确定主题，避免闪烁。 */
-export const themeScript = `(function(){try{var m=localStorage.getItem('theme')||'auto';var d=m==='auto'?matchMedia('(prefers-color-scheme: light)').matches?'light':'dark':m;document.documentElement.dataset.theme=d;document.documentElement.dataset.themeMode=m}catch(e){}try{var n=navigator,c=n.connection;if(n.deviceMemory<4||n.hardwareConcurrency<=2||(c&&c.saveData))document.documentElement.dataset.lite=''}catch(e){}})()`;
-
+/** 单个图标按钮切换明暗；新主题从按钮位置以圆形扩散到全屏。 */
 export function ThemeToggle() {
-  const [mode, setMode] = useState<Mode | null>(null);
-
-  useEffect(() => {
-    setMode((document.documentElement.dataset.themeMode as Mode) || 'auto');
-  }, []);
-
-  useEffect(() => {
-    if (!mode) return;
-    const mq = matchMedia('(prefers-color-scheme: light)');
+  const toggle = (e: React.MouseEvent<HTMLButtonElement>) => {
+    const root = document.documentElement;
+    const next = root.dataset.theme === 'light' ? 'dark' : 'light';
     const apply = () => {
-      document.documentElement.dataset.theme = mode === 'auto' ? (mq.matches ? 'light' : 'dark') : mode;
-      document.documentElement.dataset.themeMode = mode;
+      root.dataset.theme = next;
+      try {
+        localStorage.setItem('theme', next);
+      } catch {}
     };
-    apply();
-    mq.addEventListener('change', apply);
-    return () => mq.removeEventListener('change', apply);
-  }, [mode]);
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (!document.startViewTransition || reduced) return apply();
 
-  const pick = (m: Mode) => {
-    setMode(m);
-    localStorage.setItem('theme', m);
+    const rect = e.currentTarget.getBoundingClientRect();
+    const x = rect.left + rect.width / 2;
+    const y = rect.top + rect.height / 2;
+    const radius = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+    root.dataset.themeSwitching = '';
+    const transition = document.startViewTransition(apply);
+    transition.ready
+      .then(() =>
+        root.animate(
+          { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${radius}px at ${x}px ${y}px)`] },
+          { duration: 'lite' in root.dataset ? 380 : 520, easing: 'cubic-bezier(0.4, 0, 0.2, 1)', pseudoElement: '::view-transition-new(root)' },
+        ),
+      )
+      .catch(() => {});
+    transition.finished.finally(() => delete root.dataset.themeSwitching);
   };
 
   return (
-    <div
-      className="theme"
-      role="radiogroup"
-      aria-label="主题"
-      onKeyDown={(e) => {
-        const d = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0;
-        if (!d) return;
-        e.preventDefault();
-        const i = (modes.findIndex((m) => m.id === (mode ?? 'auto')) + d + 3) % 3;
-        pick(modes[i].id);
-        (e.currentTarget.children[i] as HTMLElement).focus();
-      }}
-    >
-      {modes.map(({ id, label, Icon }) => (
-        <button key={id} type="button" role="radio" aria-checked={mode === id} aria-label={label} title={label} tabIndex={(mode ?? 'auto') === id ? 0 : -1} onClick={() => pick(id)}>
-          <Icon size={14} strokeWidth={1.75} aria-hidden="true" />
-        </button>
-      ))}
-    </div>
+    <button type="button" className="icon-btn theme-btn" aria-label="切换明暗主题" title="切换主题" onClick={toggle}>
+      <Sun className="i-sun" size={17} strokeWidth={1.75} aria-hidden="true" />
+      <Moon className="i-moon" size={17} strokeWidth={1.75} aria-hidden="true" />
+    </button>
   );
 }

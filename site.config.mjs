@@ -20,7 +20,7 @@ export const projects = [
     tagline: 'uapis.cn 官方多语言 SDK、CLI、MCP 与 Agent Skills',
     description:
       'UAPI（uapis.cn）生态接入文档：覆盖 Python、TypeScript、Browser、Go、Rust、Java、C#、PHP、C++ 九种官方 SDK，以及 CLI、MCP Server 与 Agent Skills。',
-    icon: 'puzzle',
+    icon: 'uapi',
     accent: '#2eae5d',
     version: 'v0.1.18',
     repo: 'https://github.com/orgs/AxT-Team/repositories?q=uapi',
@@ -49,7 +49,7 @@ export const projects = [
     tagline: '基于 QQ 官方 API 与 FastAPI 的可扩展 Python 机器人框架',
     description:
       'AxTBot v2.2 是由 AxT 社区维护的 QQ 官方机器人框架，基于 Python 3.11+、FastAPI 与 Webhook 构建，提供装饰器消息分发、会话管理与 PyPI 插件生态。',
-    icon: 'message',
+    icon: 'axtbot',
     accent: '#7c5cff',
     version: 'v2.2.0+00036',
     repo: 'https://github.com/AxT-Team/AxTBot',
@@ -88,7 +88,7 @@ export const projects = [
     tagline: '轻量、默认安全的自托管服务器探针与状态页',
     description:
       'ACAgent 是轻量级自托管服务器探针、可用性监控与公开状态页系统。Agent 常驻内存低于 20 MB 且默认无远程执行面，Server 内嵌前端与 SQLite 单文件运行。',
-    icon: 'server',
+    icon: 'acagent',
     accent: '#0ea5e9',
     version: 'v1.0.3',
     repo: 'https://github.com/AxT-Team/ACAgent',
@@ -125,7 +125,7 @@ export const community = {
   slug: 'community',
   name: '社区',
   tagline: '贡献指南与文档写作规范',
-  icon: 'heart',
+  icon: 'axt',
   sidebar: [
     { label: '参与社区', items: ['community', 'community/contributing', 'community/add-a-project'] },
     { label: '文档规范', items: ['community/writing-guide', 'community/components'] },

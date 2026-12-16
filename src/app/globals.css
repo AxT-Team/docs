@@ -37,13 +37,13 @@
   --radius: 0.75rem;
   --radius-sm: 0.5rem;
   --radius-lg: 1.25rem;
-  --shell: 86rem;
+  --shell: 92rem;
   --pad: 1.125rem;
   --nav-h: 4rem;
   --nav-out: 0.625rem;
   --sidebar-w: 15rem;
   --toc-w: 14rem;
-  --content-w: 46rem;
+  --content-w: 48rem;
   color-scheme: dark;
 }
 :root[data-theme='light'] {
@@ -336,31 +336,55 @@ svg {
 .search-trigger .kbd {
   display: none;
 }
-.theme {
-  display: inline-flex;
-  padding: 2px;
-  border-radius: 999px;
-  background: var(--surface);
+.theme-btn {
+  position: relative;
 }
-.theme button {
-  display: grid;
+.theme-btn svg {
+  grid-area: 1 / 1;
+  transition: transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.25s;
+}
+:root[data-theme='light'] .theme-btn .i-sun,
+:root:not([data-theme='light']) .theme-btn .i-moon {
+  opacity: 0;
+  transform: rotate(-90deg) scale(0.5);
+}
+/* 主题切换：新画面从按钮处圆形扩散，期间关闭其余过渡，避免颜色渐变和扩散叠在一起 */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+::view-transition-old(root) {
+  z-index: 1;
+}
+::view-transition-new(root) {
+  z-index: 2;
+}
+:root[data-theme-switching] *,
+:root[data-theme-switching] *::before,
+:root[data-theme-switching] *::after {
+  transition: none !important;
+}
+
+/* 项目标志 */
+.plogo {
+  display: inline-grid;
   place-items: center;
-  width: 1.625rem;
-  height: 1.625rem;
-  padding: 0;
-  border: 0;
-  border-radius: 999px;
-  background: transparent;
-  color: var(--fg-3);
-  cursor: pointer;
-  transition: color 0.15s, background-color 0.15s;
+  flex-shrink: 0;
 }
-.theme button:hover {
-  color: var(--fg);
+.plogo img {
+  grid-area: 1 / 1;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
 }
-.theme button[aria-checked='true'] {
-  background: var(--surface-active);
-  color: var(--fg);
+.plogo-photo img {
+  border-radius: 28%;
+  object-fit: cover;
+}
+:root[data-theme='light'] .only-dark,
+:root:not([data-theme='light']) .only-light {
+  display: none;
 }
 @media (min-width: 50rem) {
   .header-main {
@@ -1003,11 +1027,38 @@ svg {
   line-height: 1.5;
   color: var(--fg-3);
 }
+.toc-list {
+  position: relative;
+}
 .toc ul {
   margin: 0;
   padding: 0;
   list-style: none;
   border-inline-start: 1px solid var(--line);
+}
+.toc-list[data-rail] ul {
+  border-inline-start-color: transparent;
+}
+.toc-rail,
+.toc-track {
+  position: absolute;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+}
+.toc-rail {
+  color: var(--line);
+}
+.toc-track {
+  mask-repeat: no-repeat;
+  -webkit-mask-repeat: no-repeat;
+}
+.toc-track span {
+  position: absolute;
+  inset: 0 0 auto;
+  background: var(--fg);
+  transition: transform 0.32s cubic-bezier(0.3, 0.7, 0.2, 1), height 0.32s cubic-bezier(0.3, 0.7, 0.2, 1);
+  will-change: transform;
 }
 .toc li a {
   display: block;
@@ -1017,7 +1068,7 @@ svg {
   font-size: 0.8125rem;
   line-height: 1.45;
   color: var(--fg-3);
-  transition: color 0.15s;
+  transition: color 0.2s;
 }
 .toc li[data-depth='3'] a {
   padding-inline-start: 1.625rem;
@@ -1026,9 +1077,16 @@ svg {
   color: var(--fg);
 }
 .toc li a[aria-current='true'] {
-  border-inline-start-color: var(--fg);
   color: var(--fg);
   font-weight: 500;
+}
+.toc-list:not([data-rail]) li a[aria-current='true'] {
+  border-inline-start-color: var(--fg);
+}
+@media (prefers-reduced-motion: reduce) {
+  .toc-track span {
+    transition: none;
+  }
 }
 .toc-actions {
   display: flex;
@@ -2177,4 +2235,22 @@ svg {
 .footer {
   content-visibility: auto;
   contain-intrinsic-size: auto 24rem;
+}
+
+/* ---------- 宽屏：整体和正文再放宽 ---------- */
+@media (min-width: 100rem) {
+  :root {
+    --shell: 104rem;
+    --sidebar-w: 16.5rem;
+    --toc-w: 16rem;
+    --content-w: 52rem;
+  }
+}
+@media (min-width: 120rem) {
+  :root {
+    --shell: 116rem;
+    --sidebar-w: 17.5rem;
+    --toc-w: 17rem;
+    --content-w: 56rem;
+  }
 }
