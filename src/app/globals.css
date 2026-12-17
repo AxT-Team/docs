@@ -1006,29 +1006,46 @@ svg {
       margin-bottom: 2rem;
     }
   }
+  /* 标志在左，项目名和附加信息在右侧上下两行，整体左缘与导航对齐 */
   .project-meta {
-    display: block;
+    display: grid;
+    grid-template-columns: 2.25rem minmax(0, 1fr);
+    align-items: center;
+    column-gap: 0.75rem;
     margin-bottom: 2rem;
   }
-  .project-meta strong {
-    display: flex;
-    align-items: center;
-    gap: 0.75rem;
+  .project-meta .mark {
+    display: grid;
+    grid-row: span 2;
+    place-items: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    border-radius: 0.625rem;
+    background: var(--surface-active);
     color: var(--fg);
-    font-size: 1.0625rem;
+  }
+  .project-meta strong {
+    align-self: end;
+    color: var(--fg);
+    font-size: 0.9375rem;
     font-weight: 600;
-    line-height: 1.5;
+    line-height: 1.35;
   }
   .project-meta p {
     display: flex;
-    flex-wrap: wrap;
     align-items: center;
-    gap: 0 0.75rem;
-    margin: 0.5rem 0 0;
+    align-self: start;
+    gap: 0.5rem;
+    white-space: nowrap;
+    margin: 0;
     font-family: var(--mono);
     font-size: 0.75rem;
-    line-height: 1.6;
+    line-height: 1.5;
     color: var(--fg-3);
+  }
+  .project-meta strong:last-child {
+    grid-row: span 2;
+    align-self: center;
   }
   .project-meta a {
     display: inline-flex;

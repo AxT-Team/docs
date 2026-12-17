@@ -22,15 +22,13 @@ export function Sidebar({ id }: { id?: string }) {
         </ul>
         {section && (
           <div className="project-meta">
-            <strong>
-              <Icon name={section.icon} size={22} />
-              {section.name}
-            </strong>
+            <span className="mark"><Icon name={section.icon} size={18} /></span>
+            <strong>{section.name}</strong>
             {section.project && (
               <p>
                 {section.project.license && (
                   <>
-                    <span>{section.project.version}</span>
+                    <span title={section.project.version}>{section.project.version.split('+')[0]}</span>
                     <span>{section.project.license}</span>
                   </>
                 )}
