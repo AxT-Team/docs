@@ -34,7 +34,6 @@ export function ProjectMenu({ items }: { items: Item[] }) {
   return (
     <div className="pmenu" ref={root} data-open={open ? '' : undefined}>
       <button type="button" className="pmenu-btn" aria-haspopup="true" aria-expanded={open} aria-controls="pmenu-list" onClick={() => setOpen((o) => !o)}>
-        {current ? <Icon name={current.icon} size={15} /> : null}
         <span>{current?.name ?? '选择项目'}</span>
         <ChevronsUpDown size={14} strokeWidth={1.75} aria-hidden="true" />
       </button>

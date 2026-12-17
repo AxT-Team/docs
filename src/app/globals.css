@@ -409,7 +409,7 @@ svg {
     content: '';
     width: 1px;
     height: 1.125rem;
-    background: var(--line-strong);
+    background: var(--fg-4);
     transform: rotate(18deg);
   }
   .pmenu-btn {
