@@ -994,6 +994,18 @@ svg {
     background: linear-gradient(transparent, var(--bg));
     pointer-events: none;
   }
+  /* 窗口很矮时不再钉住，跟着导航一起滚，免得把导航挤没 */
+  @media (max-height: 34rem) {
+    .sidebar-foot {
+      position: static;
+    }
+    .sidebar-foot::before {
+      display: none;
+    }
+    .nav-group:last-of-type {
+      margin-bottom: 2rem;
+    }
+  }
   .project-meta {
     display: block;
     margin-bottom: 2rem;
@@ -1904,42 +1916,20 @@ svg {
   }
 }
 .footer {
-  margin-top: 4rem;
-  padding-bottom: env(safe-area-inset-bottom);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.5rem 2rem;
+  margin-top: 3rem;
+  padding-block: 1.25rem calc(1.5rem + env(safe-area-inset-bottom));
   border-top: 1px solid var(--line);
-  font-size: 0.875rem;
+  font-size: 0.8125rem;
   line-height: 1.5;
   color: var(--fg-3);
 }
-.footer-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 2.5rem 1.5rem;
-  padding-block: 3rem 2.5rem;
-}
-.footer-brand {
-  grid-column: 1 / -1;
-}
-.footer-brand .brand {
-  margin: 0;
-  color: var(--fg);
-}
-.footer-brand p {
-  max-width: 20rem;
-  margin: 0.875rem 0 0;
-}
-.footer h2 {
-  margin: 0 0 0.875rem;
-  font-size: 0.8125rem;
-  font-weight: 500;
-  color: var(--fg);
-}
-.footer ul {
-  display: grid;
-  gap: 0.625rem;
-  margin: 0;
-  padding: 0;
-  list-style: none;
+.footer nav {
+  display: flex;
+  gap: 1.25rem;
 }
 .footer a {
   color: var(--fg-2);
@@ -1947,27 +1937,6 @@ svg {
 }
 .footer a:hover {
   color: var(--fg);
-}
-.footer-base {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 0.25rem 2rem;
-  padding-block: 1.25rem 1.5rem;
-  border-top: 1px solid var(--line);
-  font-size: 0.8125rem;
-}
-@media (min-width: 50rem) {
-  .footer {
-    margin-top: 6rem;
-  }
-  .footer-grid {
-    grid-template-columns: minmax(0, 1fr) repeat(3, 11rem);
-    padding-block: 4rem 3.5rem;
-  }
-  .footer-brand {
-    grid-column: auto;
-  }
 }
 
 /* ---------- 首页 ---------- */
@@ -2271,12 +2240,6 @@ svg {
     background: var(--glass-solid);
   }
 }
-/* 首屏之外的页脚不参与初次布局与绘制 */
-.footer {
-  content-visibility: auto;
-  contain-intrinsic-size: auto 24rem;
-}
-
 /* ---------- 宽屏：整体和正文再放宽 ---------- */
 @media (min-width: 100rem) {
   :root {

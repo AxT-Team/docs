@@ -1,3 +1,4 @@
+import { Footer } from '@/components/Footer';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { ArrowRight, ArrowUpRight } from 'lucide-react';
@@ -54,7 +55,7 @@ export default function Home() {
                 <span className="foot">
                   <span><i style={{ background: p.accent }} />{p.language}</span>
                   <span>{p.version}</span>
-                  <span>{p.license}</span>
+                  <span>{p.license ?? p.note}</span>
                   <span className="n">{docCount(p.slug)} 篇</span>
                 </span>
               </Link>
@@ -71,6 +72,7 @@ export default function Home() {
           ))}
         </ul>
       </main>
+      <Footer />
     </>
   );
 }

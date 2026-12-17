@@ -29,9 +29,9 @@ export function Sidebar({ id }: { id?: string }) {
             {section.project && (
               <p>
                 <span>{section.project.version}</span>
-                <span>{section.project.license}</span>
-                <a href={section.project.repo} rel="noopener">
-                  源码
+                <span>{section.project.license ?? section.project.note}</span>
+                <a href={section.project.link?.href ?? section.project.repo} rel="noopener">
+                  {section.project.link?.label ?? '源码'}
                   <ArrowUpRight size={13} aria-hidden="true" />
                 </a>
               </p>

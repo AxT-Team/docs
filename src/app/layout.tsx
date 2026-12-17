@@ -3,7 +3,6 @@ import type { ReactNode } from 'react';
 import { GeistSans } from 'geist/font/sans';
 import { GeistMono } from 'geist/font/mono';
 import { site } from '@site';
-import { Footer } from '@/components/Footer';
 import { Header } from '@/components/Header';
 import { Behaviors } from '@/components/Behaviors';
 import { themeScript } from '@/components/ThemeToggle';
@@ -42,7 +41,6 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <a className="skip" href="#_top">跳到正文</a>
         <Header />
         {children}
-        <Footer />
         <Behaviors />
       </body>
     </html>
