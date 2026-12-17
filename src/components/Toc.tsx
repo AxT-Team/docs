@@ -3,6 +3,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { TocItem } from '@/lib/mdx';
 
 const INDENT = 12;
+const TURN = 5;
 const useIsoLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect;
 
 /** 页内目录。轨道线在子级处向右折进，当前位置的高亮段沿轨道滑动。 */
@@ -11,6 +12,7 @@ export function Toc({ items }: { items: TocItem[] }) {
   const [rail, setRail] = useState<{ d: string; w: number; h: number } | null>(null);
   const [thumb, setThumb] = useState<{ top: number; height: number } | null>(null);
   const list = useRef<HTMLUListElement>(null);
+  const segs = useRef<{ top: number; height: number }[]>([]);
 
   useEffect(() => {
     const heads = items.map((i) => document.getElementById(i.id)).filter(Boolean) as HTMLElement[];
@@ -45,16 +47,14 @@ export function Toc({ items }: { items: TocItem[] }) {
     const measure = () => {
       const rows = [...ul.querySelectorAll<HTMLElement>('li')];
       if (!rows.length || !ul.offsetHeight) return setRail(null);
+      const xs = rows.map((li) => (li.dataset.depth === '3' ? INDENT : 0) + 0.5);
       let d = '';
-      let prevX = 0;
-      rows.forEach((li, i) => {
-        const x = (li.dataset.depth === '3' ? INDENT : 0) + 0.5;
-        const top = li.offsetTop;
-        const bottom = top + li.offsetHeight;
-        if (i === 0) d += `M${x} ${top}`;
-        else if (x !== prevX) d += ` L${prevX} ${top - 5} L${x} ${top + 5}`;
-        d += ` L${x} ${bottom}`;
-        prevX = x;
+      // 斜线只占相邻两项之间的 TURN*2 像素，每项的高亮段避开它，拐角处不会带出一截
+      segs.current = rows.map((li, i) => {
+        const top = li.offsetTop + (i > 0 && xs[i - 1] !== xs[i] ? TURN : 0);
+        const bottom = li.offsetTop + li.offsetHeight - (i < rows.length - 1 && xs[i + 1] !== xs[i] ? TURN : 0);
+        d += `${i ? ' L' : 'M'}${xs[i]} ${top} L${xs[i]} ${bottom}`;
+        return { top, height: bottom - top };
       });
       setRail({ d, w: INDENT + 1, h: ul.offsetHeight });
     };
@@ -66,8 +66,10 @@ export function Toc({ items }: { items: TocItem[] }) {
 
   useIsoLayoutEffect(() => {
     const ul = list.current;
-    const li = ul?.querySelector<HTMLElement>('a[aria-current="true"]')?.parentElement;
-    if (li) setThumb({ top: li.offsetTop, height: li.offsetHeight });
+    if (!ul) return;
+    const i = [...ul.children].findIndex((li) => li.querySelector('a[aria-current="true"]'));
+    const seg = segs.current[i];
+    if (seg) setThumb(seg);
   }, [active, rail]);
 
   const mask = rail
