@@ -1966,11 +1966,18 @@ body:has(> .home) > :is(.home, .footer) {
   width: 100%;
 }
 .home {
+  display: flex;
+  flex-direction: column;
   flex: 1 0 auto;
   padding-block: 0 2rem;
 }
+/* 视口有富余高度时，三处 auto 外边距平分：标题区上、下和卡片下方 */
 .hero {
+  margin-block: auto;
   padding-block: 3.5rem 3rem;
+}
+.projects {
+  margin-bottom: auto;
 }
 .hero h1 {
   margin: 0;
@@ -2026,11 +2033,11 @@ body:has(> .home) > :is(.home, .footer) {
 .projects-top .mark {
   display: grid;
   place-items: center;
-  width: 2.5rem;
   height: 2.5rem;
-  border-radius: 0.75rem;
-  background: var(--surface-active);
   color: var(--fg);
+}
+.projects-top .mark img {
+  border-radius: 0.5rem;
 }
 .projects-top > svg {
   transition: transform 0.2s, color 0.2s;
@@ -2086,10 +2093,12 @@ body:has(> .home) > :is(.home, .footer) {
     gap: 1rem;
   }
   .projects a {
+    min-height: clamp(14rem, 27dvh, 21rem);
     padding: 2rem;
   }
   .projects strong {
-    margin-top: 4rem;
+    margin-top: auto;
+    padding-top: 2.5rem;
   }
 }
 @media (min-width: 64rem) {

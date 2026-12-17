@@ -34,7 +34,7 @@ export default function Home() {
             <li key={p.slug}>
               <Link href={`/${p.slug}/`}>
                 <span className="projects-top">
-                  <span className="mark"><Icon name={p.icon} size={18} /></span>
+                  <span className="mark"><Icon name={p.icon} size={34} /></span>
                   <ArrowUpRight size={16} aria-hidden="true" />
                 </span>
                 <strong>{p.name}</strong>
