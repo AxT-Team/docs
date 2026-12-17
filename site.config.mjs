@@ -1,7 +1,7 @@
 // 站点与项目注册表：新增项目只需在 projects 里加一项，并在 content/<slug>/ 下写文档。
 export const site = {
   // 部署时通过环境变量 SITE_URL 覆盖，sitemap / canonical / OG / llms.txt 都依赖它。
-  url: process.env.SITE_URL || 'https://docs.example.com',
+  url: process.env.SITE_URL || 'https://docs.axtn.net',
   name: 'AxT 文档',
   tagline: 'AxT 社区项目官方文档',
   description:
