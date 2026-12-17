@@ -1,7 +1,7 @@
 import { Footer } from '@/components/Footer';
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { ArrowRight, ArrowUpRight } from 'lucide-react';
+import { ArrowUpRight } from 'lucide-react';
 import { site, projects } from '@site';
 import { abs, docCount, jsonLd } from '@/lib/content.mjs';
 import { Icon } from '@/components/icons';
@@ -11,11 +11,6 @@ export const metadata: Metadata = {
   alternates: { canonical: '/' },
   openGraph: { title: `${site.name} — ${site.tagline}`, description: site.description, url: '/', images: [{ url: abs('/og/index.png'), width: 1200, height: 630, alt: site.name }] },
 };
-
-const entries = [
-  { t: '贡献指南', d: '如何提交修改、报告问题，以及评审流程。', href: '/community/contributing/' },
-  { t: '写作规范', d: '标题、用语、代码示例与文档组件的统一约定。', href: '/community/writing-guide/' },
-];
 
 export default function Home() {
   return (
@@ -28,6 +23,10 @@ export default function Home() {
             社区项目文档<span>安装、指南与 API 参考</span>
           </h1>
           <p>{projects.map((p: { name: string }) => p.name).join('、')} 的官方文档：从安装上手到 SDK 接入、插件开发与部署运维，按项目查阅，支持全文搜索。</p>
+          <div className="hero-actions">
+            <Link className="btn primary" href="/community/contributing/">贡献指南</Link>
+            <Link className="btn secondary" href="/community/writing-guide/">写作规范</Link>
+          </div>
         </section>
 
         <ul className="projects" id="projects" aria-label="项目">
@@ -51,14 +50,6 @@ export default function Home() {
           ))}
         </ul>
 
-        <h2 id="community" className="home-h">参与社区 <small><Link href="/community/">全部社区文档</Link></small></h2>
-        <ul className="entries">
-          {entries.map((e) => (
-            <li key={e.href}>
-              <Link href={e.href}><strong>{e.t}<ArrowRight size={15} aria-hidden="true" /></strong><span>{e.d}</span></Link>
-            </li>
-          ))}
-        </ul>
       </main>
       <Footer />
     </>
