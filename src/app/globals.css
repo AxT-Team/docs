@@ -1957,7 +1957,16 @@ svg {
 }
 
 /* ---------- 首页 ---------- */
+/* 首页内容不足一屏时撑满视口，版权行贴底 */
+body:has(> .home) {
+  display: flex;
+  flex-direction: column;
+}
+body:has(> .home) > :is(.home, .footer) {
+  width: 100%;
+}
 .home {
+  flex: 1 0 auto;
   padding-block: 0 2rem;
 }
 .hero {
