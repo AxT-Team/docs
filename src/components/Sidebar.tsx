@@ -52,10 +52,17 @@ export function Sidebar({ id }: { id?: string }) {
             </ul>
           </section>
         ))}
-        <a className="sidebar-gh" href={site.repo} rel="noopener">
-          <GitHubMark size={16} />
-          GitHub
-        </a>
+        <div className="sidebar-foot">
+          <p>
+            <a href={site.repo} rel="noopener">
+              <GitHubMark size={14} />
+              GitHub
+            </a>
+            <Link href="/community/contributing/" prefetch={false}>参与贡献</Link>
+            <a href="/llms.txt">llms.txt</a>
+          </p>
+          <small>© {new Date().getFullYear()} {site.org} · CC BY 4.0</small>
+        </div>
       </nav>
     </aside>
   );
