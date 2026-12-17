@@ -14,12 +14,10 @@ export const metadata: Metadata = {
 
 const entries = [
   { t: '贡献指南', d: '如何提交修改、报告问题，以及评审流程。', href: '/community/contributing/' },
-  { t: '接入新项目', d: '注册项目并添加文档目录，即可获得独立路径与侧栏。', href: '/community/add-a-project/' },
   { t: '写作规范', d: '标题、用语、代码示例与文档组件的统一约定。', href: '/community/writing-guide/' },
 ];
 
 export default function Home() {
-  const pages = projects.reduce((n: number, p: { slug: string }) => n + docCount(p.slug), 0);
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd() }} />
@@ -29,20 +27,10 @@ export default function Home() {
           <h1>
             社区项目文档<span>安装、指南与 API 参考</span>
           </h1>
-          <p>每个项目有独立的路径、侧栏和版本信息，文档按项目分开维护，在这里统一查阅和搜索。</p>
-          <div className="hero-actions">
-            <Link className="btn primary" href="#projects">浏览项目</Link>
-            <Link className="btn secondary" href="/community/add-a-project/">接入新项目</Link>
-          </div>
-          <dl className="hero-stats">
-            <div><dt>项目</dt><dd>{projects.length}</dd></div>
-            <div><dt>文档</dt><dd>{pages}</dd></div>
-            <div><dt>协议</dt><dd>CC BY 4.0</dd></div>
-          </dl>
+          <p>{projects.map((p: { name: string }) => p.name).join('、')} 的官方文档：从安装上手到 SDK 接入、插件开发与部署运维，按项目查阅，支持全文搜索。</p>
         </section>
 
-        <h2 id="projects" className="home-h">项目 <small>按路径访问，各自独立维护</small></h2>
-        <ul className="projects">
+        <ul className="projects" id="projects" aria-label="项目">
           {projects.map((p: (typeof projects)[number]) => (
             <li key={p.slug}>
               <Link href={`/${p.slug}/`}>

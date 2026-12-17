@@ -1,6 +1,6 @@
 # AxT 文档站
 
-AxT 社区项目的统一文档中心。React 19 + [Next.js](https://nextjs.org) App Router，构建时预渲染成纯静态 HTML（`output: 'export'`），布局、导航、搜索面板与文档组件都是本仓库自己的代码。
+AxT 社区项目官方文档站。React 19 + [Next.js](https://nextjs.org) App Router，构建时预渲染成纯静态 HTML（`output: 'export'`），布局、导航、搜索面板与文档组件都是本仓库自己的代码。
 
 ## 开发
 

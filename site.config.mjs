@@ -3,9 +3,9 @@ export const site = {
   // 部署时通过环境变量 SITE_URL 覆盖，sitemap / canonical / OG / llms.txt 都依赖它。
   url: process.env.SITE_URL || 'https://docs.example.com',
   name: 'AxT 文档',
-  tagline: 'AxT 社区项目的统一文档中心',
+  tagline: 'AxT 社区项目官方文档',
   description:
-    'AxT 社区项目的统一文档中心：按项目组织的快速上手、指南与 API 参考，全文搜索，移动端友好，并为搜索引擎与 AI 助手优化。',
+    'UAPI、AxTBot、ACAgent 等 AxT 社区项目的官方文档：安装上手、SDK 接入、插件开发、部署运维与 API 参考，按项目查阅，支持全文搜索。',
   org: 'AxT Team',
   repo: 'https://github.com/AxT-Team/docs',
   editBase: 'https://github.com/AxT-Team/docs/edit/main/',
