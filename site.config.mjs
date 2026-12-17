@@ -3,16 +3,16 @@ export const site = {
   // 部署时通过环境变量 SITE_URL 覆盖，sitemap / canonical / OG / llms.txt 都依赖它。
   url: process.env.SITE_URL || 'https://docs.example.com',
   name: 'AxT 文档',
-  tagline: '社区开源项目的统一文档中心',
+  tagline: 'AxT 社区项目的统一文档中心',
   description:
-    '社区开源项目的统一文档中心：按项目组织的快速上手、指南与 API 参考，全文搜索，移动端友好，并为搜索引擎与 AI 助手优化。',
+    'AxT 社区项目的统一文档中心：按项目组织的快速上手、指南与 API 参考，全文搜索，移动端友好，并为搜索引擎与 AI 助手优化。',
   org: 'AxT Team',
   repo: 'https://github.com/AxT-Team/docs',
   editBase: 'https://github.com/AxT-Team/docs/edit/main/',
   locale: 'zh-CN',
 };
 
-/** @type {Array<{slug:string,name:string,tagline:string,description:string,icon:string,accent:string,version:string,repo:string,license:string,category:string,language:string,sidebar:any[]}>} */
+/** @type {Array<{slug:string,name:string,tagline:string,description:string,icon:string,accent:string,version:string,repo:string,license?:string,note?:string,link?:{label:string,href:string},category:string,language:string,sidebar:any[]}>} */
 export const projects = [
   {
     slug: 'uapi',
@@ -22,11 +22,13 @@ export const projects = [
       'UAPI（uapis.cn）生态接入文档：覆盖 Python、TypeScript、Browser、Go、Rust、Java、C#、PHP、C++ 九种官方 SDK，以及 CLI、MCP Server 与 Agent Skills。',
     icon: 'uapi',
     accent: '#2eae5d',
-    version: 'v0.1.18',
+    // UAPI 是线上服务而非开源项目：不写协议，版本取接口版本，入口指向官网
+    version: 'API v1',
+    note: '100+ 接口',
     repo: 'https://github.com/orgs/AxT-Team/repositories?q=uapi',
-    license: 'MIT',
+    link: { label: '官网', href: 'https://uapis.cn' },
     category: 'DeveloperApplication',
-    language: 'Multi-language',
+    language: '9 种语言 SDK',
     sidebar: [
       {
         label: '开始',

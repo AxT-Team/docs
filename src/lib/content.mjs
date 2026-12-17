@@ -110,9 +110,13 @@ export function jsonLd(doc) {
     const p = section.project;
     if (p) {
       graph.push({
-        '@type': 'SoftwareSourceCode', '@id': abs(`/${p.slug}/#software`), name: p.name, description: p.description,
-        codeRepository: p.repo, programmingLanguage: p.language, license: `https://spdx.org/licenses/${p.license}.html`,
-        version: p.version.replace(/^v/, ''), url: abs(`/${p.slug}/`),
+        '@id': abs(`/${p.slug}/#software`), name: p.name, description: p.description, url: abs(`/${p.slug}/`),
+        ...(p.license
+          ? {
+              '@type': 'SoftwareSourceCode', codeRepository: p.repo, programmingLanguage: p.language,
+              license: `https://spdx.org/licenses/${p.license}.html`, version: p.version.replace(/^v/, ''),
+            }
+          : { '@type': 'WebAPI', provider: { '@type': 'Organization', name: p.name, url: p.link?.href }, documentation: abs(`/${p.slug}/`) }),
       });
     }
     const group = groupLabel(doc.id, section.sidebar);

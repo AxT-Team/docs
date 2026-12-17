@@ -76,7 +76,7 @@ async function og(id, title, description) {
       ]),
       h({ justifyContent: 'space-between', fontSize: 26, color: '#666666', borderTop: '1px solid #242424', paddingTop: 28 }, [
         h({}, new URL(site.url).host + (id ? `/${id}/` : '')),
-        h({}, section?.project ? `${section.project.version} · ${section.project.license}` : ''),
+        h({}, section?.project ? `${section.project.version} · ${section.project.license ?? section.project.note}` : ''),
       ]),
     ],
   );
