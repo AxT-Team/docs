@@ -55,4 +55,6 @@ npm run preview  # 预览构建结果
 
 ## 许可
 
-文档内容以 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.zh-hans) 协议发布。各项目本身的许可见其各自的仓库。
+- 站点代码（`src/`、`scripts/` 与配置文件）以 [MIT](LICENSE) 协议发布。
+- 文档内容（`content/`）以 [CC BY 4.0](content/LICENSE) 协议发布，转载或修改请署名并附上原文链接。
+- 各项目的名称与 logo 归各自项目所有，不在上述许可范围内；各项目本身的许可见其各自的仓库。
