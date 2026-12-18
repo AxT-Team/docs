@@ -11,6 +11,7 @@
   --nav-pill-hover: rgb(255 255 255 / 0.11);
   --glass: rgb(28 28 31 / 0.72);
   --glass-solid: #1b1b1e;
+  --nav-solid: #1b1b1e;
   --scrim: rgb(0 0 0 / 0.55);
   --pop-shadow: 0 24px 64px -16px rgb(0 0 0 / 0.6);
   --surface: #111111;
@@ -48,12 +49,13 @@
 }
 :root[data-theme='light'] {
   --bg: #ffffff;
-  --bg-nav: rgb(246 246 248 / 0.62);
+  --bg-nav: rgb(234 234 238 / 0.72);
   --nav-edge: rgb(0 0 0 / 0.07);
   --nav-pill: rgb(0 0 0 / 0.05);
   --nav-pill-hover: rgb(0 0 0 / 0.08);
   --glass: rgb(255 255 255 / 0.74);
   --glass-solid: #ffffff;
+  --nav-solid: #f1f1f3;
   --scrim: rgb(0 0 0 / 0.28);
   --pop-shadow: 0 24px 64px -16px rgb(0 0 0 / 0.22);
   --surface: #f6f6f6;
@@ -269,9 +271,8 @@ svg {
   position: absolute;
   inset: 0.5rem calc(var(--pad) - var(--nav-out));
   z-index: -1;
-  border-radius: 999px;
+  border-radius: 0.875rem;
   background: var(--bg-nav);
-  box-shadow: inset 0 0 0 1px var(--nav-edge);
   /* 带前缀的写在前面，否则压缩器会把标准写法当重复声明丢掉 */
   -webkit-backdrop-filter: blur(28px) saturate(170%);
   backdrop-filter: blur(28px) saturate(170%);
@@ -2182,7 +2183,7 @@ body:has(> .home) > :is(.home, .footer) {
   backdrop-filter: none;
 }
 [data-lite] .header-main::before {
-  background: color-mix(in srgb, var(--glass-solid) 94%, transparent);
+  background: color-mix(in srgb, var(--nav-solid) 94%, transparent);
 }
 [data-lite] .pmenu-pop,
 [data-lite] .cmdk {
@@ -2195,6 +2196,9 @@ body:has(> .home) > :is(.home, .footer) {
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
     background: var(--glass-solid);
+  }
+  .header-main::before {
+    background: var(--nav-solid);
   }
 }
 /* ---------- 宽屏：整体和正文再放宽 ---------- */
