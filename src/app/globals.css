@@ -1478,8 +1478,22 @@ svg {
 .prose tr:last-child td {
   border-bottom: 0;
 }
-.prose td:first-child {
-  white-space: nowrap;
+.prose :is(th, td):last-child {
+  padding-inline-end: 0;
+}
+/* 窄屏：单元格里的行内代码和单独的链接不拆行，说明列保留可读宽度，放不下时由 .table-wrap 横向滚动 */
+@media (max-width: 39.99rem) {
+  .prose td :is(code, a:only-child) {
+    white-space: nowrap;
+  }
+  .prose td:not(:first-child):not(:has(> :is(code, a):only-child)) {
+    min-width: 11em;
+  }
+}
+@media (min-width: 40rem) {
+  .prose td:first-child {
+    white-space: nowrap;
+  }
 }
 
 /* 代码块 */
