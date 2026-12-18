@@ -12,7 +12,7 @@ npm run preview  # 预览 out/
 npm run check    # 类型检查
 ```
 
-需要 Node.js 22+。部署时设置环境变量 `SITE_URL`（如 `https://docs.example.org`），canonical、sitemap、分享图与 llms.txt 都依赖它。`out/` 可以放到任何静态托管上。
+需要 Node.js 22+。部署时设置环境变量 `SITE_URL`（如 `https://docs.example.org`），canonical、sitemap、分享图与 llms.txt 都依赖它。设置 `STATS_SITE_ID` 后会加载 stats.axtn.net 的访问统计脚本，不设置则不加载。`out/` 可以放到任何静态托管上。
 
 ## 结构
 

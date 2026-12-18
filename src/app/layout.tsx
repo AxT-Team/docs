@@ -31,11 +31,15 @@ export const viewport: Viewport = {
   ],
 };
 
+/** 访问统计：站点 ID 由构建环境变量 STATS_SITE_ID 提供，未设置时不加载脚本。 */
+const statsSiteId = process.env.STATS_SITE_ID;
+
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang={site.locale} data-theme="dark" className={`${GeistSans.variable} ${GeistMono.variable}`} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+        {statsSiteId && <script src="https://stats.axtn.net/api/script.js" data-site-id={statsSiteId} defer />}
       </head>
       <body>
         <a className="skip" href="#_top">跳到正文</a>
